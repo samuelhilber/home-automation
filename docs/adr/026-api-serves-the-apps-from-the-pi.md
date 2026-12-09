@@ -40,3 +40,11 @@ Option 1. A multi-stage Dockerfile builds both apps and the backend into one ima
 - `Dockerfile` (repo root) builds both apps and runs the api with Node's type stripping; `compose.yaml` runs it as `home-api` with `restart: unless-stopped`. Checked by building and starting the image on the Pi (arm64) in a throw-away container; nothing was deployed.
 - The api serves `admin/` at `/` and `tv/` at `/tv/` when `WEB_ROOT` is set (`@fastify/static`). The TV build uses base `/tv/`, so its picture files go through `BASE_URL`; dev is unchanged.
 - The env file with `HA_URL` and `HA_TOKEN` stays on the Pi (`api.env`, or `API_ENV_FILE`). The port binds to localhost unless `API_BIND` names the Pi's LAN address. The calendar links folder (`~/calendar-data`, read-only) and a volume for the switches are mounted for ADR-028.
+
+## Update 9 Dec 2026 (outside access)
+
+- Set up with `tailscale serve --bg --http=80 http://<pi>:8787` on the Pi, where `<pi>` is the LAN address the container binds to. The phone opens the Pi's tailnet name over HTTP. Tailnet only: Funnel stays off, so nothing is reachable from the public internet.
+- Plain HTTP on purpose, instead of the HTTPS mentioned in the decision above: Tailscale already encrypts the traffic, and an HTTPS certificate would put the Pi's name into a public certificate transparency log.
+- Checked: the admin app answers from the Pi and from the PC, and opens on the iPhone with Wi-Fi off.
+- The forwarding points at the Pi's LAN address. If the router gives the Pi a new one, both `API_BIND` and the serve command need updating.
+- The API still has no login, so everyone on the tailnet can change alarms (see Consequences).
