@@ -1,0 +1,35 @@
+- id: update_notice
+  alias: Update notice
+  description: >-
+    Once a day tells the phone which updates are waiting (ADR-019). Installing stays a click in the
+    management web app (ADR-018).
+  mode: single
+  triggers:
+    # The time is a setting (ADR-029).
+    - trigger: time
+      at: input_datetime.update_notice_time
+  conditions:
+    # Nothing waiting, no message.
+    - condition: template
+      value_template: "{{ states.update | selectattr('state', 'eq', 'on') | list | count > 0 }}"
+  actions:
+    - variables:
+        waiting: "{{ states.update | selectattr('state', 'eq', 'on') | list | count }}"
+        title: "{{ '1 Update wartet' if waiting | int == 1 else waiting ~ ' Updates warten' }}"
+        names: >-
+          {% for u in states.update | selectattr('state', 'eq', 'on') -%}
+            {{ u.attributes.title or u.name }} {{ u.attributes.latest_version }}{{ '' if loop.last else ', ' }}
+          {%- endfor %}
+    # Neither step may stop the other.
+    - action: logbook.log
+      continue_on_error: true
+      data:
+        name: "App: {{ title }}"
+        message: "{{ names }}"
+    - action: notify.mobile_app_iphone_von_samuel
+      continue_on_error: true
+      data:
+        title: "{{ title }}"
+        message: "{{ names }}"
+        data:
+          tag: update_notice

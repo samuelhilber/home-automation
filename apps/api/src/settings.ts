@@ -113,6 +113,12 @@ function windowEnd(alarms: Alarm[], states: HaState[], date: string): string {
   return last ? addMinutes(last, INSTALL_AFTER_ALARM_MINUTES) : INSTALL_WITHOUT_ALARM_TO
 }
 
+// The next moment an update may run, for "wird am ... um ... installiert".
+export function nextInstallTime(blockedUntil: string, at: Date): { date: string; time: string } {
+  const now = zurichClock(at)
+  return { date: now.time >= INSTALL_FROM ? addDays(now.date, 1) : now.date, time: blockedUntil }
+}
+
 // null when an update may run now; otherwise the time (HH:MM) the install window closes (ADR-019).
 // Evening: the window runs to tomorrow's end. Morning: it is still the one that began yesterday at 21:00.
 export function installBlockedUntil(alarms: Alarm[], states: HaState[], at: Date): string | null {
