@@ -1,0 +1,31 @@
+- id: sonos_unreachable
+  alias: Sonos unreachable
+  description: >-
+    Warns the phone and the activity feed when the alarm speaker has not answered for 15 minutes.
+    The router can give the speaker a new address; Home Assistant then keeps the old one and every
+    alarm stays silent until Home Assistant is restarted (seen 12 Nov and 3 Dec 2026).
+  mode: single
+  triggers:
+    # While the address is wrong the speaker flickers: about every 10 minutes it shows "paused" for
+    # 3 seconds and then "unavailable" again. A plain "unavailable for 15 minutes" trigger would be
+    # reset by every flicker, so "healthy" must mean: not unavailable AND stable for 60 seconds.
+    # The template uses now(), so it is also re-checked every minute.
+    - trigger: template
+      value_template: >-
+        {% set s = states.media_player.kinderzimmer_kinderzimmer %}
+        {{ s is none or s.state in ['unavailable', 'unknown'] or (now() - s.last_changed).total_seconds() < 60 }}
+      for: "00:15:00"
+  actions:
+    # Neither step may stop the other; a notification problem must not hide the feed entry.
+    - action: logbook.log
+      continue_on_error: true
+      data:
+        name: "App: Sonos nicht erreichbar"
+        message: "Kinderzimmer antwortet seit 15 Minuten nicht. Wecker bleiben still."
+    - action: notify.mobile_app_iphone_von_samuel
+      continue_on_error: true
+      data:
+        title: "Sonos nicht erreichbar"
+        message: "Kinderzimmer antwortet seit 15 Minuten nicht, die Wecker würden still bleiben. Meist hilft ein Neustart von Home Assistant."
+        data:
+          tag: sonos_unreachable
