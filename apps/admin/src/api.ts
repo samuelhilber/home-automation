@@ -102,12 +102,23 @@ export const statusApi = {
 }
 
 // Updates (ADR-018, ADR-019): Home Assistant's update entities. `blockedUntil` (HH:MM) is set while
-// the night window is closed and nothing may be installed.
+// the night window is closed; an update confirmed then is queued until `nextInstall` (ADR-033).
 export type PendingUpdate = { id: string; name: string; from: string; to: string; notesUrl: string | null; inProgress: boolean }
-export type UpdatesStatus = { updates: PendingUpdate[]; blockedUntil: string | null }
+export type QueuedUpdate = { id: string; name: string; from: string; to: string }
+export type UpdateResult = QueuedUpdate & { outcome: 'ok' | 'failed' | 'skipped' | 'not_run'; at: string }
+export type UpdatesStatus = {
+  updates: PendingUpdate[]
+  blockedUntil: string | null
+  nextInstall: { date: string; time: string } | null
+  queue: QueuedUpdate[]
+  running: QueuedUpdate | null
+  history: UpdateResult[] // newest first
+}
 export const updatesApi = {
   list: () => request<UpdatesStatus>('GET', '/api/status/updates'),
-  install: (id: string) => request<{ started: boolean }>('POST', `/api/updates/${encodeURIComponent(id)}/install`),
+  install: (id: string, to: string) => request<{ started: boolean }>('POST', `/api/updates/${encodeURIComponent(id)}/install`, { to }),
+  queue: (id: string, to: string) => request<{ queued: boolean }>('POST', `/api/updates/${encodeURIComponent(id)}/queue`, { to }),
+  unqueue: (id: string) => request<void>('DELETE', `/api/updates/${encodeURIComponent(id)}/queue`),
 }
 
 // Settings (ADR-029). null means Home Assistant does not answer or the helper is missing.
@@ -131,6 +142,7 @@ export function describeError(err: unknown): string {
     if (err.status === 502) return 'Home Assistant antwortet nicht. Der Pi ist vermutlich nicht erreichbar.'
     if (err.status === 0) return 'Die Verwaltung (API) ist nicht erreichbar.'
     if (err.status === 404) return 'Dieser Eintrag existiert nicht mehr. Seite neu laden.'
+    if (err.message === 'version_changed') return 'Inzwischen gibt es eine neuere Version. Bitte neu bestätigen.'
     if (err.status === 409) return 'Das geht gerade nicht: ein Update läuft schon oder die Nachtsperre gilt.'
     if (err.status === 400) return `Eingabe nicht gültig: ${err.message}`
   }

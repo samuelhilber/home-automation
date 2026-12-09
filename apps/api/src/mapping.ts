@@ -47,4 +47,7 @@ export const ENTITIES = {
   updateNotice: 'input_datetime.update_notice_time',
 }
 
+// The phone's notify action, as in homeassistant/automations/.
+export const PHONE_NOTIFY = 'mobile_app_iphone_von_samuel'
+
 export const PLACE = 'St. Gallen'

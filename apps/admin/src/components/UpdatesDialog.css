@@ -52,26 +52,37 @@
   gap: 8px;
   margin-top: 14px;
 }
-.queue {
-  margin-top: 20px;
-  font-size: 12.5px;
+.dlg-hint.warn {
+  color: #e2c776;
 }
 .q-title {
   display: block;
-  margin-top: 16px;
+  margin-top: 18px;
+  font-size: 12.5px;
 }
 .q-line {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
   gap: 12px;
-  padding: 6px 0;
-  color: var(--text);
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
 }
-.q-line.muted {
+.q-line small {
+  display: block;
   color: var(--faint);
+  font-size: 11px;
+}
+.q-line > :last-child {
+  flex: none;
+  text-align: right;
 }
 .q-line .ok {
   color: var(--accent);
+}
+.q-line .warn {
+  color: #e2c776;
 }
 .q-line .bad {
   color: #ff8a8a;

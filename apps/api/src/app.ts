@@ -1,13 +1,14 @@
 import { randomBytes } from 'node:crypto'
-import Fastify from 'fastify'
+import Fastify, { type FastifyReply } from 'fastify'
 import { parseAlarmInput, type Alarm } from './alarm.ts'
 import { CalendarImporter, httpFetcher } from './calendar.ts'
-import { configIdFor, fromAutomation, toAutomation } from './automation.ts'
+import { configIdFor, listAlarms, toAutomation } from './automation.ts'
 import { HaUnreachableError, type HaClient } from './ha.ts'
 import { SOURCES, ZONES } from './mapping.ts'
 import { NoProbe, type Probe, type SystemStatus } from './probe.ts'
-import { applySettings, installBlockedUntil, parseSettingsPatch, readSettings, SettingsStore } from './settings.ts'
+import { applySettings, installBlockedUntil, nextInstallTime, parseSettingsPatch, readSettings, SettingsStore } from './settings.ts'
 import * as status from './status.ts'
+import { UpdateQueue, type Answer } from './updateQueue.ts'
 import { pendingUpdates } from './updates.ts'
 import { NoWatchdog, type Watchdog } from './watchdog.ts'
 
@@ -16,6 +17,7 @@ export function buildApp(ha: HaClient, now: () => Date = () => new Date(), probe
   calendar: CalendarImporter = new CalendarImporter([], httpFetcher, undefined),
   settings: SettingsStore = new SettingsStore(undefined),
   watchdog: Watchdog = new NoWatchdog(),
+  updateQueue: UpdateQueue = new UpdateQueue(ha, now),
 ) {
   const app = Fastify({ logger: false })
 
@@ -25,17 +27,8 @@ export function buildApp(ha: HaClient, now: () => Date = () => new Date(), probe
     return reply.code(500).send({ error: 'internal_error' })
   })
 
-  async function listAlarms(): Promise<Alarm[]> {
-    const alarms: Alarm[] = []
-    for (const a of await ha.listAppAutomations()) {
-      const alarm = fromAutomation(a.config, a.on)
-      if (alarm) alarms.push(alarm)
-    }
-    return alarms.sort((x, y) => x.time.localeCompare(y.time))
-  }
-
   async function findAlarm(id: string): Promise<Alarm | undefined> {
-    return (await listAlarms()).find((a) => a.id === id)
+    return (await listAlarms(ha)).find((a) => a.id === id)
   }
 
   // Saving rewrites the config and then sets on/off explicitly, so the switch
@@ -55,7 +48,7 @@ export function buildApp(ha: HaClient, now: () => Date = () => new Date(), probe
 
   app.get('/api/alarms/options', async () => ({ zones: Object.keys(ZONES), sources: Object.keys(SOURCES) }))
 
-  app.get('/api/alarms', async () => listAlarms())
+  app.get('/api/alarms', async () => listAlarms(ha))
 
   app.post('/api/alarms', async (req, reply) => {
     const parsed = parseAlarmInput(req.body)
@@ -90,7 +83,7 @@ export function buildApp(ha: HaClient, now: () => Date = () => new Date(), probe
 
   // Read-only status for the overview (admin) and the morning screen (TV).
   app.get('/api/status/next-alarm', async () => {
-    const [alarms, states] = await Promise.all([listAlarms(), ha.getStates()])
+    const [alarms, states] = await Promise.all([listAlarms(ha), ha.getStates()])
     return { alarm: await status.nextAlarm(ha, alarms, states, now()) }
   })
   app.get('/api/status/backup-alarm', async () => status.backupAlarm(await ha.getStates()))
@@ -129,7 +122,7 @@ export function buildApp(ha: HaClient, now: () => Date = () => new Date(), probe
 
   // Settings (ADR-029): Home Assistant helpers plus the default volume kept here.
   const loadSettings = async () => {
-    const [states, alarms] = await Promise.all([ha.getStates(), listAlarms()])
+    const [states, alarms] = await Promise.all([ha.getStates(), listAlarms(ha)])
     return readSettings(settings, states, alarms, now())
   }
   app.get('/api/settings', loadSettings)
@@ -141,26 +134,39 @@ export function buildApp(ha: HaClient, now: () => Date = () => new Date(), probe
   })
 
   // Updates (ADR-018, ADR-019): Home Assistant's own update entities; Samuel confirms each install.
-  // `blockedUntil` is set inside the night window, when nothing may be installed.
+  // `blockedUntil` is set inside the night window; an update confirmed then is queued (ADR-033).
   app.get('/api/status/updates', async () => {
-    const [states, alarms] = await Promise.all([ha.getStates(), listAlarms()])
-    return { updates: pendingUpdates(states), blockedUntil: installBlockedUntil(alarms, states, now()) }
-  })
-  app.post<{ Params: { id: string } }>('/api/updates/:id/install', async (req, reply) => {
-    const [states, alarms] = await Promise.all([ha.getStates(), listAlarms()])
-    const update = pendingUpdates(states).find((u) => u.id === req.params.id)
-    if (!update) return reply.code(404).send({ error: 'not_found' })
-    if (update.inProgress) return reply.code(409).send({ error: 'already_running' })
-    const until = installBlockedUntil(alarms, states, now())
-    if (until) return reply.code(409).send({ error: 'install_window', until })
-    try {
-      await ha.callService('update', 'install', { entity_id: update.id })
-    } catch (err) {
-      // Installing Home Assistant itself restarts it, so the call may never get an answer.
-      // Home Assistant answered a moment ago, so this counts as started.
-      if (!(err instanceof HaUnreachableError)) throw err
+    const [states, alarms] = await Promise.all([ha.getStates(), listAlarms(ha)])
+    const blockedUntil = installBlockedUntil(alarms, states, now())
+    return {
+      updates: pendingUpdates(states),
+      blockedUntil,
+      nextInstall: blockedUntil ? nextInstallTime(blockedUntil, now()) : null,
+      ...updateQueue.view(),
     }
+  })
+  const refused = (reply: FastifyReply, answer: Extract<Answer, { ok: false }>) =>
+    reply.code(answer.error === 'not_found' ? 404 : 409).send({ error: answer.error, until: answer.until })
+  // `to` is the version the page showed; a newer one needs a new confirmation.
+  const versionIn = (body: unknown) => {
+    const to = (body as { to?: unknown } | null | undefined)?.to
+    return typeof to === 'string' && to !== '' ? to : undefined
+  }
+  app.post<{ Params: { id: string } }>('/api/updates/:id/install', async (req, reply) => {
+    const answer = await updateQueue.install(req.params.id, versionIn(req.body))
+    if (!answer.ok) return refused(reply, answer)
     return reply.code(202).send({ started: true })
+  })
+  app.post<{ Params: { id: string } }>('/api/updates/:id/queue', async (req, reply) => {
+    const to = versionIn(req.body)
+    if (!to) return reply.code(400).send({ error: 'to is required' })
+    const answer = await updateQueue.add(req.params.id, to)
+    if (!answer.ok) return refused(reply, answer)
+    return reply.code(201).send({ queued: true })
+  })
+  app.delete<{ Params: { id: string } }>('/api/updates/:id/queue', async (req, reply) => {
+    if (!(await updateQueue.remove(req.params.id))) return reply.code(404).send({ error: 'not_found' })
+    return reply.code(204).send()
   })
 
   // Calendars (ADR-028). Reading is open to the TV and the admin app; the links never appear here.

@@ -1,4 +1,5 @@
 import type { Alarm } from './alarm.ts'
+import type { HaClient } from './ha.ts'
 import { labelForValue, SOURCES, ZONES } from './mapping.ts'
 
 // One alarm = one Home Assistant automation (ADR-025).
@@ -67,4 +68,14 @@ export function fromAutomation(config: AutomationConfig, on: boolean): Alarm | n
   if (!Number.isInteger(volume) || typeof data.wake_tv !== 'boolean') return null
 
   return { id: alarmIdFrom(id), time: at.slice(0, 5), days, zone, source, volume, wakeTv: data.wake_tv, on }
+}
+
+// Every alarm the app made, earliest first.
+export async function listAlarms(ha: HaClient): Promise<Alarm[]> {
+  const alarms: Alarm[] = []
+  for (const a of await ha.listAppAutomations()) {
+    const alarm = fromAutomation(a.config, a.on)
+    if (alarm) alarms.push(alarm)
+  }
+  return alarms.sort((x, y) => x.time.localeCompare(y.time))
 }

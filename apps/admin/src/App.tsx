@@ -33,7 +33,7 @@ export default function App() {
 
   // Home Assistant decides what is pending and when installing is allowed (ADR-018/019).
   // While one runs, look more often; if the api does not answer, keep the last list.
-  const running = updates?.updates.some((u) => u.inProgress) ?? false
+  const running = (updates?.running ?? null) !== null || (updates?.updates.some((u) => u.inProgress) ?? false)
   const refreshUpdates = useCallback(async () => {
     try {
       setUpdates(await updatesApi.list())
@@ -47,11 +47,11 @@ export default function App() {
     return () => clearInterval(timer)
   }, [refreshUpdates, running])
 
-  async function install(id: string) {
+  async function changeUpdate(id: string, request: () => Promise<unknown>) {
     setBusyId(id)
     setUpdateError(null)
     try {
-      await updatesApi.install(id)
+      await request()
     } catch (err) {
       setUpdateError(describeError(err))
     } finally {
@@ -85,12 +85,12 @@ export default function App() {
       </div>
       {showUpdates && (
         <UpdatesDialog
-          updates={updates?.updates ?? []}
-          blockedUntil={updates?.blockedUntil ?? null}
-          loaded={updates !== null}
+          status={updates}
           busyId={busyId}
           error={updateError}
-          onInstall={(id) => void install(id)}
+          onInstall={(u) => void changeUpdate(u.id, () => updatesApi.install(u.id, u.to))}
+          onQueue={(u) => void changeUpdate(u.id, () => updatesApi.queue(u.id, u.to))}
+          onRemove={(id) => void changeUpdate(id, () => updatesApi.unqueue(id))}
           onClose={() => setShowUpdates(false)}
         />
       )}

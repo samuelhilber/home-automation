@@ -2,6 +2,7 @@ import { buildApp } from './app.ts'
 import { CalendarImporter, httpFetcher, loadConfigs } from './calendar.ts'
 import { HttpHaClient } from './ha.ts'
 import { SettingsStore } from './settings.ts'
+import { UpdateQueue } from './updateQueue.ts'
 import { serveApps } from './web.ts'
 import { HttpProbe, NoProbe } from './probe.ts'
 import { HealthchecksWatchdog, NoWatchdog } from './watchdog.ts'
@@ -28,7 +29,14 @@ const settings = new SettingsStore(process.env.SETTINGS_FILE)
 const watchdogKey = process.env.HEALTHCHECKS_API_KEY
 const watchdog = watchdogKey ? new HealthchecksWatchdog(watchdogKey, process.env.HEALTHCHECKS_CHECK_NAME || undefined) : new NoWatchdog()
 
-const app = buildApp(new HttpHaClient(url, token), () => new Date(), probeUrl ? new HttpProbe(probeUrl) : new NoProbe(), calendar, settings, watchdog)
+const ha = new HttpHaClient(url, token)
+const now = () => new Date()
+
+// Update queue and history (ADR-033), in UPDATES_FILE (a Docker volume). Looked at once a minute.
+const updates = new UpdateQueue(ha, now, process.env.UPDATES_FILE)
+setInterval(() => void updates.tick().catch((err: Error) => console.error(`update queue: ${err.message}`)), 60 * 1000).unref()
+
+const app = buildApp(ha, now, probeUrl ? new HttpProbe(probeUrl) : new NoProbe(), calendar, settings, watchdog, updates)
 // In the container the built apps are served too (ADR-026); in dev vite does that.
 if (process.env.WEB_ROOT) await serveApps(app, process.env.WEB_ROOT)
 // Localhost by default; reach it from the phone through Tailscale (ADR-008).

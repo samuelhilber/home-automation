@@ -36,4 +36,5 @@ One file per decision. The project documentation is the source of truth; if a fi
 | [ADR-030](030-activity-feed-from-home-assistant-logbook.md) | The activity feed comes from the Home Assistant logbook | Accepted |
 | [ADR-031](031-fully-kiosk-brought-to-front-by-home-assistant.md) | Home Assistant brings Fully Kiosk to the front after the TV wakes | Accepted |
 | [ADR-032](032-watchdog-through-healthchecks-io.md) | The watchdog is Healthchecks.io, pinged by Home Assistant | Proposed |
+| [ADR-033](033-update-queue-and-history.md) | The API keeps the update queue and history in a small file | Accepted |
 | [ADR-099](099-leave-home-detection-comes-last.md) | The leave-home detection is fixed last | Accepted |
