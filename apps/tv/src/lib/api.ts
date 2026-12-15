@@ -25,6 +25,13 @@ export type Player = {
   positionSec: number | null
 }
 
+export type WatchdogStatus = {
+  configured: boolean
+  reached: boolean
+  state: 'new' | 'up' | 'grace' | 'down' | 'paused' | null
+  lastPing: string | null
+}
+
 export type CalendarEvent = {
   uid: string
   calendarId: string
@@ -49,6 +56,7 @@ async function get<T>(path: string): Promise<T> {
 export const statusApi = {
   weather: () => get<Weather>('/api/status/weather'),
   player: () => get<Player>('/api/status/player'),
+  watchdog: () => get<WatchdogStatus>('/api/status/watchdog'),
   // /tv/?demo shows made-up events instead of the real calendar (lib/demo.ts).
   calendar: () => (isDemo() ? Promise.resolve<CalendarStatus>({ events: demoEvents() }) : get<CalendarStatus>('/api/status/calendar?days=7')),
 }

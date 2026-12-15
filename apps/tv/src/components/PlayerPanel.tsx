@@ -1,5 +1,6 @@
 import { statusApi } from '../lib/api'
 import { usePolling } from '../hooks/usePolling'
+import AstaMusic from './AstaMusic'
 import './PlayerPanel.css'
 
 const clock = (sec: number | null) => (sec === null ? '–:––' : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`)
@@ -35,6 +36,7 @@ export default function PlayerPanel() {
         <span className="main">{p?.playing ? '❚❚' : '▶'}</span>
         <span>&#9654;&#9654;</span>
       </div>
+      <AstaMusic playing={p?.playing ?? false} />
     </section>
   )
 }
