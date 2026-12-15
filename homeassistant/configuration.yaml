@@ -15,6 +15,13 @@ default_config:
 # Settings that automations read and the management web app changes (ADR-029).
 # No `initial:` on purpose: it would reset the value at every restart and undo
 # what Samuel set in the app. Home Assistant restores the last value instead.
+# Earliest enabled alarm per weekday as JSON, written by apps/api after every alarm change and read by
+# automations/alarm_backup_sync.yaml (ADR-035). It keeps its last value if the api is down.
+input_text:
+  alarm_schedule:
+    name: Alarm schedule
+    max: 255
+
 input_boolean:
   # Inverted on purpose: a fresh helper is "off", and off must mean the old
   # behaviour (public holidays are skipped, ADR-012).

@@ -29,4 +29,4 @@ The backend reaches Home Assistant with a long-lived access token that lives in 
 - No restart per edit (option 2): the backend reloads automations after a change.
 - `configuration.yaml` needs a second automation entry (`automation ui: !include automations.yaml`) and an empty `automations.yaml` on the Pi.
 - The Home Assistant UI shows these automations too and Samuel could edit them there. The backend reads back only the shape it wrote; an automation with the `app_alarm_` id that it cannot understand is neither shown nor overwritten.
-- **Not solved here, still open:** the nightly backup sync (`alarm_backup_sync_2100`) and the real alarm both hard-code 06:30. Until the backup sync works from the earliest enabled alarm, alarms made in the app have no Sonos backup. This touches the safety net (ADR-020) and gets its own ADR and pull request. Until then the hand-written 06:30 alarm stays the one that matters.
+- The nightly backup sync used to hard-code 06:30; ADR-035 replaces that with a schedule the API writes into a helper.
