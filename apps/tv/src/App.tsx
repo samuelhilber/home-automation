@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import IconSprite from './components/IconSprite'
 import Sky from './components/Sky'
+import Guests from './components/Guests'
 import WeatherPanel from './components/WeatherPanel'
 import CalendarPanel from './components/CalendarPanel'
 import TodayPanel from './components/TodayPanel'
@@ -24,6 +25,7 @@ export default function App() {
     <>
       <IconSprite />
       <Sky scene={scene} />
+      <Guests scene={scene} scale={scale} dx={dx} dy={dy} />
       <div className="screen">
         <main
           className="stage"
