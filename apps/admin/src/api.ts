@@ -1,4 +1,4 @@
-import type { Alarm } from './mockData'
+import type { Alarm } from './alarm'
 
 // Talks to apps/api. In dev, vite forwards /api to it (see vite.config.ts).
 export class ApiError extends Error {
