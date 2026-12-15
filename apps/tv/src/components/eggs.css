@@ -60,8 +60,8 @@
 }
 
 /* Asta in the music panel with headphones and notes reads bigger than the plain characters,
-   so she is drawn at a slightly different size (Samuel's pick: 1.5 times the first 0.75 try). */
+   so she is drawn at a slightly different size (Samuel's pick: 1.5 times 1.125, which is 1.5 times the first 0.75 try). */
 .player .egg.pixel {
-  transform: scale(1.125);
+  transform: scale(1.6875);
   transform-origin: bottom right;
 }
