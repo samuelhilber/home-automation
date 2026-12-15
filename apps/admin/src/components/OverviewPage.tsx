@@ -40,7 +40,7 @@ export default function OverviewPage({ onNavigate }: { onNavigate: (page: PageId
       <div className="title-row">
         <div>
           <div className="eyebrow-path">Kontrollzentrum / Übersicht</div>
-          <h1>Alles bereit für morgen.</h1>
+          <h1>Alles im Blick.</h1>
           <p className="lede">Dein Morgenbildschirm. Ein Blick auf alles Wichtige.</p>
         </div>
         <div className="clockline tabular">
@@ -52,14 +52,14 @@ export default function OverviewPage({ onNavigate }: { onNavigate: (page: PageId
       </div>
 
       <div className="grid">
-        <NextAlarmCard />
+        <NextAlarmCard onManage={() => onNavigate('wecker')} />
         <BackupAlarmCard />
       </div>
 
       <TvCallToActionCard />
 
       <div className="grid">
-        <SystemStatusCard />
+        <SystemStatusCard onDetails={() => onNavigate('system')} />
         <ActivityFeedCard onOpenLog={() => onNavigate('protokoll')} />
       </div>
     </main>

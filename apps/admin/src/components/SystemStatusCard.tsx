@@ -5,7 +5,7 @@ import { REFRESH_SECONDS, useStatus } from '../useStatus'
 import { watchdogView } from '../watchdogView'
 import './SystemStatusCard.css'
 
-export default function SystemStatusCard() {
+export default function SystemStatusCard({ onDetails }: { onDetails: () => void }) {
   const { data: sys, loaded } = useStatus(statusApi.system)
   const { data: watchdog, loaded: dogLoaded } = useStatus(statusApi.watchdog)
   const dog = watchdogView(watchdog, dogLoaded)
@@ -56,7 +56,7 @@ export default function SystemStatusCard() {
             'Keine Messwerte vom Pi'
           )}
         </span>
-        <button type="button" className="link">
+        <button type="button" className="link" onClick={onDetails}>
           Details
           <Icon name="arrow-right" />
         </button>

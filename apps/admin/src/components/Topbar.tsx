@@ -20,7 +20,6 @@ export default function Topbar({ pageLabel, pendingCount, onOpenUpdates }: Props
         <div className="who">
           <span className="avatar">AD</span>
           Admin
-          <Icon name="chevron-down" />
         </div>
       </div>
     </header>
