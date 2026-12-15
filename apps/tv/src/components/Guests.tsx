@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { useGuest } from '../hooks/useGuest'
-import { FOX, OWL, PX, type GuestKind, type GuestSprite } from '../lib/guests'
+import { FOX, OWL, PX, SLEIGH_PAL, sleighFrame, type GuestKind, type GuestSprite } from '../lib/guests'
 import { reducedMotion, stamp } from '../lib/pixel'
 import type { Scene } from '../lib/sun'
 import { STAGE_H, STAGE_W } from '../hooks/useStage'
@@ -90,13 +90,48 @@ function ShootingStar({ done }: { done: () => void }) {
 
 // Guests walk behind the panels (z-index below .screen), so they only show in the gaps and the
 // see-through panels, and never cover text.
-export default function Guests({ scene, scale, dx, dy }: { scene: Scene; scale: number; dx: number; dy: number }) {
-  const { guest, done } = useGuest(scene)
+// Sleigh with two reindeer across the strip above the panels, with a sparkle trail. Not shown with
+// reduced motion.
+function Sleigh({ done }: { done: () => void }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    if (reducedMotion()) {
+      done()
+      return
+    }
+    const c = ref.current!.getContext('2d')!
+    const W = STAGE_W / PX
+    const t0 = performance.now()
+    let raf = 0
+    const step = (t: number) => {
+      const p = (t - t0) / 9000
+      c.clearRect(0, 0, W, 8)
+      if (p >= 1) return done()
+      const x = -34 + p * (W + 40)
+      const y = 1 + Math.round(Math.sin(p * 9) * 1)
+      stamp(c, sleighFrame(Math.floor(t / 150) % 2 === 0), SLEIGH_PAL, Math.round(x), y)
+      for (let k = 1; k < 16; k++) {
+        c.globalAlpha = 1 - k / 16
+        c.fillStyle = k % 2 ? '#fff' : '#ffe9a8'
+        c.fillRect(Math.round(x - k * 1.6), y + 2 + Math.round(Math.sin(k + t / 120) * 2), 1, 1)
+      }
+      c.globalAlpha = 1
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [done])
+  return <canvas ref={ref} className="guest strip" width={STAGE_W / PX} height={8} style={{ width: STAGE_W, height: 8 * PX }} />
+}
+
+export default function Guests({ scene, christmas, scale, dx, dy }: { scene: Scene; christmas: boolean; scale: number; dx: number; dy: number }) {
+  const { guest, done } = useGuest(scene, christmas)
   const kind: GuestKind | null = guest
   return (
     <div className="screen guests" aria-hidden="true">
       <div className="guest-stage" style={{ '--s': scale.toFixed(4), '--dx': `${dx}px`, '--dy': `${dy}px` } as CSSProperties}>
         {kind === 'star' && <ShootingStar done={done} />}
+        {kind === 'sleigh' && <Sleigh done={done} />}
         {(kind === 'fox' || kind === 'owl') && <Walker key={kind} kind={kind} done={done} />}
       </div>
     </div>
