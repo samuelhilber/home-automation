@@ -2,6 +2,8 @@ import { buildApp } from './app.ts'
 import { CalendarImporter, httpFetcher, loadConfigs } from './calendar.ts'
 import { HttpHaClient } from './ha.ts'
 import { SettingsStore } from './settings.ts'
+import { listAlarms } from './automation.ts'
+import { publishSchedule } from './schedule.ts'
 import { UpdateQueue } from './updateQueue.ts'
 import { serveApps } from './web.ts'
 import { HttpProbe, NoProbe } from './probe.ts'
@@ -35,6 +37,9 @@ const now = () => new Date()
 // Update queue and history (ADR-033), in UPDATES_FILE (a Docker volume). Looked at once a minute.
 const updates = new UpdateQueue(ha, now, process.env.UPDATES_FILE)
 setInterval(() => void updates.tick().catch((err: Error) => console.error(`update queue: ${err.message}`)), 60 * 1000).unref()
+
+// Fill the backup schedule once at start, so it is right after a restart of the Pi (no sync is triggered).
+void listAlarms(ha).then((alarms) => publishSchedule(ha, alarms)).catch((err: Error) => console.error(`backup schedule: ${err.message}`))
 
 const app = buildApp(ha, now, probeUrl ? new HttpProbe(probeUrl) : new NoProbe(), calendar, settings, watchdog, updates)
 // In the container the built apps are served too (ADR-026); in dev vite does that.

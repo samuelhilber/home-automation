@@ -36,6 +36,8 @@ export const ENTITIES = {
   backupLastAttempt: 'sensor.backup_last_attempted_automatic_backup',
   backupNext: 'sensor.backup_next_scheduled_automatic_backup',
   backupState: 'sensor.backup_backup_manager_state',
+  // Earliest alarm per weekday as JSON, written by the api, read by the evening backup sync (ADR-035).
+  alarmSchedule: 'input_text.alarm_schedule',
   // Settings helpers declared in homeassistant/configuration.yaml (ADR-029).
   ringOnHolidays: 'input_boolean.ring_on_holidays',
   morningScreenMax: 'input_number.morning_screen_max_minutes',
