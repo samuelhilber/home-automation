@@ -5,7 +5,10 @@ export type Loaded<T> = { data: T | undefined; loaded: boolean; failed: boolean 
 
 // Loads once, then every `everyMs`. Keeps the last good data when a refresh
 // fails, so a short Home Assistant hiccup does not blank the cards.
-export function useStatus<T>(load: () => Promise<T>, everyMs = 30000): Loaded<T> {
+// How often the status cards refresh; the cards say so in their own text.
+export const REFRESH_SECONDS = 30
+
+export function useStatus<T>(load: () => Promise<T>, everyMs = REFRESH_SECONDS * 1000): Loaded<T> {
   const [state, setState] = useState<Loaded<T>>({ data: undefined, loaded: false, failed: false })
   useEffect(() => {
     let alive = true

@@ -1,5 +1,6 @@
 import Icon from './Icon'
 import type { PageId } from '../App'
+import { LINK_TEXT, linkDot, type LinkState } from '../connection'
 import './Sidebar.css'
 
 // The morning screen is its own app (apps/tv). In dev it is the vite dev server; in the build the api serves it
@@ -16,7 +17,7 @@ const NAV_ITEMS: { label: string; icon: string; id?: PageId; href?: string; desk
   { label: 'Kalender-Import', icon: 'calendar-import', id: 'kalender' },
 ]
 
-export default function Sidebar({ page, onNavigate }: { page: PageId; onNavigate: (page: PageId) => void }) {
+export default function Sidebar({ page, onNavigate, link }: { page: PageId; onNavigate: (page: PageId) => void; link: LinkState }) {
   return (
     <aside className="sidebar">
       <div className="side-nav">
@@ -64,10 +65,10 @@ export default function Sidebar({ page, onNavigate }: { page: PageId; onNavigate
         <div className="device-row">
           <Icon name="cpu" />
           <span>
-            <b>morgenpi</b>
-            <small>morgenpi.local</small>
+            <b>Raspberry Pi</b>
+            <small>{LINK_TEXT[link]}</small>
           </span>
-          <i className="online" title="Online" />
+          <i className={`online ${linkDot(link)}`.trim()} title={LINK_TEXT[link]} />
         </div>
       </div>
     </aside>

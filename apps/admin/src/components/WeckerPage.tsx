@@ -30,6 +30,10 @@ export default function WeckerPage() {
 
   useEffect(load, [])
 
+  // Follows the setting; says nothing while Home Assistant does not answer.
+  const holidayNote =
+    settings?.skipHolidays == null ? '' : settings.skipHolidays ? ' Feiertage in St. Gallen werden übersprungen.' : ' Feiertage werden nicht übersprungen.'
+
   const editedAlarm = alarms?.find((a) => a.id === editing)
 
   // Every change goes to the api first; the list only changes when it worked.
@@ -69,7 +73,7 @@ export default function WeckerPage() {
         <div>
           <div className="eyebrow-path">Kontrollzentrum / Wecker</div>
           <h1>Deine Wecker.</h1>
-          <p className="lede">Zeiten, Wochentage und Ton. Feiertage in St. Gallen werden übersprungen.</p>
+          <p className="lede">Zeiten, Wochentage und Ton.{holidayNote}</p>
         </div>
       </div>
 

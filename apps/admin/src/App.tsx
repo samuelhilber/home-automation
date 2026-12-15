@@ -10,7 +10,9 @@ import ProtokollPage from './components/ProtokollPage'
 import EinstellungenPage from './components/EinstellungenPage'
 import UpdatesDialog from './components/UpdatesDialog'
 import Footer from './components/Footer'
-import { describeError, updatesApi, type UpdatesStatus } from './api'
+import { describeError, statusApi, updatesApi, type UpdatesStatus } from './api'
+import { useStatus } from './useStatus'
+import { linkState } from './connection'
 import './App.css'
 
 export type PageId = 'overview' | 'wecker' | 'system' | 'kalender' | 'einstellungen' | 'protokoll'
@@ -30,6 +32,7 @@ export default function App() {
   const [updates, setUpdates] = useState<UpdatesStatus | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [updateError, setUpdateError] = useState<string | null>(null)
+  const link = linkState(useStatus(statusApi.system))
 
   // Home Assistant decides what is pending and when installing is allowed (ADR-018/019).
   // While one runs, look more often; if the api does not answer, keep the last list.
@@ -64,7 +67,7 @@ export default function App() {
     <>
       <IconSprite />
       <div className="app">
-        <Sidebar page={page} onNavigate={setPage} />
+        <Sidebar page={page} onNavigate={setPage} link={link} />
         <div className="main">
           <Topbar pageLabel={PAGE_LABELS[page]} pendingCount={updates?.updates.length ?? 0} onOpenUpdates={() => setShowUpdates(true)} />
           {page === 'wecker' ? (
@@ -80,7 +83,7 @@ export default function App() {
           ) : (
             <OverviewPage onNavigate={setPage} />
           )}
-          <Footer />
+          <Footer link={link} />
         </div>
       </div>
       {showUpdates && (
