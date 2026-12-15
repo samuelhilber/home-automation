@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Icon from './Icon'
-import { alarmSources, alarmZones, DAY_LABELS, type Alarm } from '../mockData'
+import { alarmSources, alarmZones } from '../mockData'
+import { DAY_LABELS, type Alarm } from '../alarm'
 
 const GROUPS = [
   { label: 'Werktage', days: [0, 1, 2, 3, 4] },
