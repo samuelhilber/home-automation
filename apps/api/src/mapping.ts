@@ -17,12 +17,7 @@ export const labelForValue = (map: Record<string, string>, value: unknown): stri
   Object.keys(map).find((label) => map[label] === value)
 
 // What the read-only status routes look at. Like the zones above, these must
-// stay in step with homeassistant/ (the 06:30 weekday alarm and the Sonos backup).
-export const WEEKDAY_ALARM = {
-  entity: 'automation.alarm_mon_fri_06_30',
-  time: '06:30',
-  days: [0, 1, 2, 3, 4],
-}
+// stay in step with homeassistant/ (the Sonos backup).
 
 export const BACKUP_ALARM = {
   // The Sonos alarm id from homeassistant/scripts/alarm_backup.yaml. Found by id,

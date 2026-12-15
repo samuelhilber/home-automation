@@ -1,41 +1,25 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { buildApp } from '../src/app.ts'
-import { FakeHa, state } from './fakeHa.ts'
+import { addAppAlarm, FakeHa, state, WORKDAYS } from './fakeHa.ts'
 
 let ha: FakeHa
 let at: Date
 const app = () => buildApp(ha, () => at)
 const get = async (path: string) => (await app().inject({ method: 'GET', url: '/api/status/' + path })).json()
 
-const appAlarm = (id: string, time: string, weekday: string[], on = true) => {
-  ha.store.set('app_alarm_' + id, {
-    configId: 'app_alarm_' + id,
-    on,
-    config: {
-      id: 'app_alarm_' + id,
-      triggers: [{ trigger: 'time', at: time + ':00' }],
-      conditions: [{ condition: 'time', weekday }],
-      actions: [
-        {
-          action: 'script.alarm_ring',
-          data: { zone_entity: 'media_player.kinderzimmer_kinderzimmer', playlist_uri: 'spotify:playlist:37i9dQZF1E8N3mKFwU3tJ8', volume_level: 0.05, wake_tv: false },
-        },
-      ],
-    },
-  })
-}
+const appAlarm = (id: string, time: string, weekday: string[], on = true) => addAppAlarm(ha, id, time, weekday, on)
 
 beforeEach(() => {
   ha = new FakeHa()
   // Friday 2026-11-06, 20:00 in Zurich (19:00 UTC)
   at = new Date('2026-11-06T19:00:00Z')
-  ha.states = [state('automation.alarm_mon_fri_06_30', 'on')]
+  appAlarm('wd', '06:30', WORKDAYS)
 })
 
 describe('next alarm', () => {
-  it('is the 06:30 weekday alarm on the next working day', async () => {
+  it('is the next weekday alarm on the next working day', async () => {
     // Friday evening: Sat/Sun are skipped, Monday 06:30 rings
-    expect((await get('next-alarm')).alarm).toMatchObject({ time: '06:30', date: '2026-11-09', weekday: 0, inDays: 3, kind: 'weekday' })
+    expect((await get('next-alarm')).alarm).toMatchObject({ time: '06:30', date: '2026-11-09', weekday: 0, inDays: 3, kind: 'app', alarmId: 'wd' })
   })
 
   it('prefers an earlier app alarm, also on a weekend', async () => {
@@ -43,9 +27,10 @@ describe('next alarm', () => {
     expect((await get('next-alarm')).alarm).toMatchObject({ time: '07:30', date: '2026-11-07', inDays: 1, kind: 'app', alarmId: 'a1' })
   })
 
-  it('ignores alarms that are off and a switched-off weekday alarm', async () => {
+  it('ignores alarms that are switched off', async () => {
+    ha.store.clear()
     appAlarm('a1', '07:30', ['sat'], false)
-    ha.states = [state('automation.alarm_mon_fri_06_30', 'off')]
+    appAlarm('wd', '06:30', WORKDAYS, false)
     expect((await get('next-alarm')).alarm).toBeNull()
   })
 
@@ -179,7 +164,7 @@ describe('last backup', () => {
       state('sensor.backup_last_attempted_automatic_backup', '2026-11-06T02:00:00+00:00'),
     )
     expect(await get('last-backup')).toMatchObject({ ok: false })
-    ha.states[1] = state('sensor.backup_last_successful_automatic_backup', '2026-11-06T02:00:00+00:00')
+    ha.states[0] = state('sensor.backup_last_successful_automatic_backup', '2026-11-06T02:00:00+00:00')
     expect(await get('last-backup')).toMatchObject({ ok: true })
   })
 })

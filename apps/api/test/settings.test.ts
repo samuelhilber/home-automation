@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { buildApp } from '../src/app.ts'
 import { CalendarImporter, httpFetcher } from '../src/calendar.ts'
 import { SettingsStore } from '../src/settings.ts'
-import { FakeHa, state } from './fakeHa.ts'
+import { addAppAlarm, FakeHa, state, WORKDAYS } from './fakeHa.ts'
 
 let ha: FakeHa
 let store: SettingsStore
@@ -16,11 +16,11 @@ const patch = (body: unknown) => app().inject({ method: 'PATCH', url: '/api/sett
 
 beforeEach(() => {
   ha = new FakeHa()
+  addAppAlarm(ha, 'wd', '06:30', WORKDAYS)
   store = new SettingsStore(undefined)
   // Friday 2026-11-06, 20:00 in Zurich
   at = new Date('2026-11-06T19:00:00Z')
   ha.states = [
-    state('automation.alarm_mon_fri_06_30', 'on'),
     state('input_boolean.ring_on_holidays', 'off'),
     state('input_number.morning_screen_max_minutes', '15.0'),
     state('input_datetime.update_notice_time', '21:00:00'),

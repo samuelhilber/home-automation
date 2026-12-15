@@ -21,7 +21,7 @@
         {{ (tomorrow | default({})).get('binary_sensor.workday_sensor_ch_sg', {}).get('workday', true)
            or (is_state('input_boolean.ring_on_holidays', 'on') and (now() + timedelta(days=1)).weekday() < 5) }}
       then:
-        # Must match the time in alarm_weekdays_0630.
+        # Must match the time of the app-made 06:30 alarm (Mon-Fri).
         - action: script.alarm_backup
           data:
             enabled: true

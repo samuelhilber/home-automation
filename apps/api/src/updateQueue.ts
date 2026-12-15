@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { listAlarms } from './automation.ts'
-import { HaUnreachableError, type HaClient, type HaState } from './ha.ts'
+import { HaUnreachableError, type HaClient } from './ha.ts'
 import { PHONE_NOTIFY } from './mapping.ts'
 import { installBlockedUntil } from './settings.ts'
 import { pendingUpdates, type PendingUpdate } from './updates.ts'
@@ -112,13 +112,13 @@ export class UpdateQueue {
     return next
   }
 
-  private async blockedUntil(states: HaState[]) {
-    return installBlockedUntil(await listAlarms(this.ha), states, this.now())
+  private async blockedUntil() {
+    return installBlockedUntil(await listAlarms(this.ha), this.now())
   }
 
   private async look(id: string) {
     const states = await this.ha.getStates()
-    return { states, until: await this.blockedUntil(states), update: pendingUpdates(states).find((u) => u.id === id) }
+    return { states, until: await this.blockedUntil(), update: pendingUpdates(states).find((u) => u.id === id) }
   }
 
   private entry(u: PendingUpdate): QueueEntry {
@@ -129,7 +129,7 @@ export class UpdateQueue {
     if (this.state.queue.length === 0) return
     const states = await this.ha.getStates()
     if (pendingUpdates(states).some((u) => u.inProgress)) return
-    if (await this.blockedUntil(states)) return
+    if (await this.blockedUntil()) return
 
     for (const q of [...this.state.queue]) {
       const s = states.find((x) => x.entity_id === q.id)

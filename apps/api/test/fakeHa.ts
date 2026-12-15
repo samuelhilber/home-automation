@@ -77,3 +77,23 @@ export const state = (entity_id: string, s: string, attributes: Record<string, u
   state: s,
   attributes,
 })
+
+// An alarm as the app saves it (ADR-025). `weekday` uses HA's short names.
+export const WORKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri']
+export function addAppAlarm(ha: FakeHa, id: string, time: string, weekday: string[], on = true) {
+  ha.store.set('app_alarm_' + id, {
+    configId: 'app_alarm_' + id,
+    on,
+    config: {
+      id: 'app_alarm_' + id,
+      triggers: [{ trigger: 'time', at: time + ':00' }],
+      conditions: [{ condition: 'time', weekday }],
+      actions: [
+        {
+          action: 'script.alarm_ring',
+          data: { zone_entity: 'media_player.kinderzimmer_kinderzimmer', playlist_uri: 'spotify:playlist:37i9dQZF1E8N3mKFwU3tJ8', volume_level: 0.05, wake_tv: false },
+        },
+      ],
+    },
+  })
+}

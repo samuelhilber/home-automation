@@ -4,9 +4,8 @@ import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { buildApp } from '../src/app.ts'
 import { HaUnreachableError } from '../src/ha.ts'
-import { WEEKDAY_ALARM } from '../src/mapping.ts'
 import { UpdateQueue } from '../src/updateQueue.ts'
-import { FakeHa, state } from './fakeHa.ts'
+import { addAppAlarm, FakeHa, state, WORKDAYS } from './fakeHa.ts'
 
 // Thursday 26 Nov 2026; Zurich is UTC+1 then.
 const at = (zurich: string) => new Date(`2026-11-26T${zurich}:00+01:00`)
@@ -32,8 +31,8 @@ beforeEach(() => {
       release_url: 'javascript:alert(1)',
     }),
     state('update.up_to_date', 'off', { installed_version: '1', latest_version: '1' }),
-    state(WEEKDAY_ALARM.entity, 'on'),
   ]
+  addAppAlarm(ha, 'wd', '06:30', WORKDAYS)
 })
 
 describe('updates', () => {
@@ -68,7 +67,7 @@ describe('updates', () => {
   })
 
   it('refuses without an alarm until 10:00', async () => {
-    ha.states = ha.states.filter((s) => s.entity_id !== WEEKDAY_ALARM.entity)
+    ha.store.clear()
     expect((await appAt('09:00').inject({ method: 'POST', url: `/api/updates/${CORE}/install` })).statusCode).toBe(409)
     expect((await appAt('10:00').inject({ method: 'POST', url: `/api/updates/${CORE}/install` })).statusCode).toBe(202)
   })
