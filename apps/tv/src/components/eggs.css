@@ -58,3 +58,10 @@
     animation: none;
   }
 }
+
+/* Asta in the music panel with headphones and notes reads bigger than the plain characters,
+   so she is drawn at three quarters of the size (still on whole art pixels at 4x). */
+.player .egg.pixel {
+  transform: scale(0.75);
+  transform-origin: bottom right;
+}
