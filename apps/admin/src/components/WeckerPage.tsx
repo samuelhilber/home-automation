@@ -3,7 +3,7 @@ import Icon from './Icon'
 import WeckerEditor from './WeckerEditor'
 import { alarmsApi, describeError, settingsApi } from '../api'
 import { useStatus } from '../useStatus'
-import { DAY_LABELS, type Alarm } from '../mockData'
+import { DAY_LABELS, type Alarm } from '../alarm'
 import './WeckerPage.css'
 
 // null = editor closed, 'new' = creating, otherwise the id being edited
