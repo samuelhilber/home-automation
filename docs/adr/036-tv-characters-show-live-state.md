@@ -15,7 +15,8 @@ The TV page has two pixel characters, Asta and Ichigo (`egg-asta.png`, `egg-ichi
 - **Drawing:** overlays are canvas pixels on the same 32x40 grid as the pictures, drawn by the page; no new image files, no new API route.
 - **Reduced motion:** no nodding, shaking or blinking; the overlay is still drawn (one still note, still "!"), so a state is never lost to the setting.
 - **Decoration only:** a character never carries information that is not also in the admin app. The watchdog stays the real alarm (ADR-021).
-- **Planned for the following pull requests** (same rule, one topic each): rare guests (one at a time, none in the first 15 minutes of the alarm morning screen, timing from the page's own clock), seasons (from the page's own date), Christmas (1 to 26 Dec).
+- **Seasons** (built): from the page's own date in Zurich time (Mar-May spring, Jun-Aug summer, Sep-Nov autumn, Dec-Feb winter). Falling petals, fireflies, leaves or snow behind the panels (about 40 to 90 particles, 20 frames a second), and an accessory on the characters in every panel: flower on Asta (spring), sunglasses on Asta by day (summer), red scarf on Ichigo (autumn), blue scarf on both (winter). Reduced motion: particles stand still. `/tv/?season=spring` (or `summer`, `autumn`, `winter`) pins one for review.
+- **Planned for the following pull request** (same rule): Christmas (1 to 26 Dec), on top of winter.
 
 ## Consequences
 

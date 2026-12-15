@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePolling } from '../hooks/usePolling'
 import { statusApi, type WatchdogStatus } from '../lib/api'
 import { asset } from '../lib/asset'
+import { useSeason } from '../hooks/season'
+import { drawAccessory } from '../lib/seasonArt'
 import { reducedMotion, stamp } from '../lib/pixel'
 import { pad, zurichNow } from '../lib/time'
 import PixelOverlay from './PixelOverlay'
@@ -39,6 +41,7 @@ export default function IchigoWatchdog() {
   const w = usePolling(statusApi.watchdog, 30 * 1000)
   const mood = moodOf(w)
   const calm = reducedMotion()
+  const { season, day } = useSeason()
 
   // The heart shows for a few seconds after the last ping changed (not on the first reading).
   const lastPing = useRef<string | null | undefined>(undefined)
@@ -56,6 +59,7 @@ export default function IchigoWatchdog() {
   const draw = useCallback(
     (ctx: CanvasRenderingContext2D, tick: number) => {
       const blink = !calm && tick % 2 === 1
+      drawAccessory(ctx, 'ichigo', season, day)
       if (mood === 'up' && beat) stamp(ctx, HEART, { '#': '#7cf29b' }, 13, 0)
       if (mood === 'grace') {
         stamp(ctx, BANG, { '#': '#f2c94c' }, 25, 1)
@@ -67,7 +71,7 @@ export default function IchigoWatchdog() {
         if (blink) stamp(ctx, SPARK, { '#': '#ffd84a' }, 12, 34)
       }
     },
-    [mood, beat, calm],
+    [mood, beat, calm, season, day],
   )
 
   const since = mood === 'down' ? hhmm(w?.lastPing ?? null) : null

@@ -1,6 +1,9 @@
-import type { CSSProperties } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import IconSprite from './components/IconSprite'
 import Sky from './components/Sky'
+import Seasons from './components/Seasons'
+import { SeasonContext } from './hooks/season'
+import { pinnedSeason, seasonOf } from './lib/season'
 import WeatherPanel from './components/WeatherPanel'
 import CalendarPanel from './components/CalendarPanel'
 import TodayPanel from './components/TodayPanel'
@@ -19,11 +22,15 @@ export default function App() {
   const events = usePolling(statusApi.calendar, 5 * 60 * 1000)?.events.filter((e) => e.shown) ?? null
   const scene = useScene(now)
   const { scale, dx, dy } = useStage()
+  const season = pinnedSeason() ?? seasonOf(now.m)
+  const day = scene !== 'midnight'
+  const info = useMemo(() => ({ season, day }), [season, day])
 
   return (
-    <>
+    <SeasonContext.Provider value={info}>
       <IconSprite />
       <Sky scene={scene} />
+      <Seasons />
       <div className="screen">
         <main
           className="stage"
@@ -36,6 +43,6 @@ export default function App() {
           <PlayerPanel />
         </main>
       </div>
-    </>
+    </SeasonContext.Provider>
   )
 }

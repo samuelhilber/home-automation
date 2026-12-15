@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Sketch: seasons</title>
+<style>
+  :root{--accent:#7cf29b;--text:#e8f1e6;--muted:#a3b4a8;--line:rgba(160,190,168,.24);--font:ui-monospace,Consolas,'Liberation Mono',monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:#0a110c;color:var(--text);font:14px var(--font);padding:24px}
+  h1{font-size:15px;margin:0 0 4px;color:var(--accent)} p.note{margin:0 0 16px;color:var(--muted);max-width:860px;line-height:1.5}
+  .bar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}.bar b{color:var(--muted);font-weight:500}
+  button{font:inherit;background:rgba(12,21,15,.66);color:var(--text);border:1px solid var(--line);padding:6px 10px;cursor:pointer}
+  button.on{border-color:var(--accent);color:var(--accent)}
+  .stage{position:relative;width:880px;height:420px;overflow:hidden;background:url(assets/bg-midnight.jpg) center bottom/cover;border:2px solid var(--line)}
+  #fx{position:absolute;inset:0;width:880px;height:420px;image-rendering:pixelated}
+  #ground{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#e8f1e6,#bcd0c6);opacity:.0}
+  .panel{position:absolute;background:rgba(12,21,15,.55);border:2px solid var(--line);padding:12px 14px;color:var(--muted);font-size:12px}
+  .panel .h{color:var(--accent);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+  .egg{position:absolute;right:14px;bottom:8px;width:96px;height:120px}
+  .egg img,.egg canvas{position:absolute;inset:0;width:96px;height:120px;image-rendering:pixelated}
+  .rules{margin-top:18px;max-width:860px;color:var(--muted);line-height:1.6;font-size:13px}
+  .rules b.t{color:var(--text)}
+</style></head><body>
+<h1>Sketch: seasons</h1>
+<p class="note">Sketch for review only, nothing is built into apps/tv. The season is read from the date on the TV page. It changes three things: the weather in the forest (drifting particles), a small accessory on each character, and the colour of the particles. Everything is on the same 32x40 pixel grid as the other eggs. Today (15 Dec) is winter; try the others with the buttons.</p>
+
+<div class="bar"><b>Season:</b>
+  <button data-s="spring">spring</button><button data-s="summer">summer</button><button data-s="autumn">autumn</button><button data-s="winter" class="on">winter</button>
+  <button id="calm">reduced motion: off</button></div>
+
+<div class="stage">
+  <canvas id="fx" width="220" height="105"></canvas>
+  <div class="panel" style="left:14px;top:14px;width:410px;height:190px"><div class="h">Wetter</div><span id="w1">&nbsp;</span>
+    <div class="egg" id="asta"><img src="assets/egg-asta.png" alt=""><canvas width="32" height="40"></canvas></div></div>
+  <div class="panel" style="left:438px;top:14px;width:428px;height:190px"><div class="h">Kalender</div>Termine
+    <div class="egg" id="ichigo"><img src="assets/egg-ichigo.png" alt=""><canvas width="32" height="40"></canvas></div></div>
+</div>
+
+<div class="rules">
+  <b class="t">Rules proposed:</b><br>
+  &bull; <b>Spring (Mar&ndash;May):</b> pink petals drift down; a small flower on Asta's head; Ichigo stays as he is.<br>
+  &bull; <b>Summer (Jun&ndash;Aug):</b> fireflies blink in the forest; Asta wears sunglasses (only by day, the sunrise/noon/sunset scenes).<br>
+  &bull; <b>Autumn (Sep&ndash;Nov):</b> orange and red leaves fall; Ichigo wears a red scarf.<br>
+  &bull; <b>Winter (Dec&ndash;Feb):</b> slow snow; both wear a blue scarf. The Christmas design (next sketch) will sit on top of this from 1 Dec.<br>
+  &bull; The season comes from the TV page's own date, so nothing new to configure and no API.<br>
+  &bull; Reduced motion: particles stand still as a sparse static scatter. Particle count stays low so the Pi-driven TV page stays light.
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const state = { season: 'winter', calm: false };
+function stamp(c, rows, pal, ox, oy) { rows.forEach((r, y) => [...r].forEach((ch, x) => { if (pal[ch]) { c.fillStyle = pal[ch]; c.fillRect(ox + x, oy + y, 1, 1); } })); }
+
+function accessories() {
+  const a = $('#asta canvas').getContext('2d'), i = $('#ichigo canvas').getContext('2d');
+  a.clearRect(0, 0, 32, 40); i.clearRect(0, 0, 32, 40);
+  const s = state.season;
+  if (s === 'spring') stamp(a, ['.p.', 'pyp', '.p.', '.g.'], { p: '#ff9ec8', y: '#ffe36b', g: '#56c96d' }, 17, 0);
+  if (s === 'summer') stamp(a, ['dddddddddddd'], { d: '#0a0e0b' }, 10, 8);
+  if (s === 'autumn') { stamp(i, ['rrrrrrrrrr', 'rrrrrrrrrr', '.rr.....'], { r: '#c0392b' }, 11, 13); stamp(i, ['rr', 'rr', 'rr'], { r: '#c0392b' }, 13, 16); }
+  if (s === 'winter') { [a, i].forEach(c => { stamp(c, ['bbbbbbbbbb', 'bwbwbwbwbw', '.bb.....'], { b: '#4f9ad8', w: '#dbeeff' }, 11, 13); stamp(c, ['bb', 'bb', 'bw'], { b: '#4f9ad8', w: '#dbeeff' }, 13, 16); }); }
+}
+
+// particles on a 220x105 grid (4x scale), behind the panels
+const CFG = {
+  spring: { n: 26, col: ['#ff9ec8', '#ffc4de'], vy: .22, sway: 6 },
+  summer: { n: 18, col: ['#e8ff7a', '#fff6a8'], vy: 0, sway: 10, glow: true },
+  autumn: { n: 24, col: ['#e0762d', '#c0392b', '#d9a441'], vy: .3, sway: 9 },
+  winter: { n: 40, col: ['#ffffff', '#dbeeff'], vy: .2, sway: 5 }
+};
+let ps = [];
+function reset() { const c = CFG[state.season]; ps = Array.from({ length: c.n }, () => ({ x: Math.random() * 220, y: Math.random() * 105, ph: Math.random() * 6.28, col: c.col[Math.floor(Math.random() * c.col.length)] })); }
+function loop(t) {
+  const fx = $('#fx').getContext('2d'), c = CFG[state.season]; fx.clearRect(0, 0, 220, 105);
+  ps.forEach(p => {
+    if (!state.calm) {
+      if (c.glow) { p.x += Math.sin(t / 1400 + p.ph) * .12; p.y += Math.cos(t / 1700 + p.ph) * .08; }
+      else { p.y += c.vy; p.x += Math.sin(t / 900 + p.ph) * .12; if (p.y > 105) { p.y = -2; p.x = Math.random() * 220; } }
+    }
+    let a = 1; if (c.glow) a = state.calm ? .8 : (Math.sin(t / 500 + p.ph) + 1) / 2 * .9 + .1;
+    fx.globalAlpha = a; fx.fillStyle = p.col; fx.fillRect(Math.round(p.x), Math.round(p.y), state.season === 'autumn' ? 2 : 1, 1 + (state.season === 'autumn' ? 0 : 0)); if (state.season === 'winter' && p.ph > 4.7) fx.fillRect(Math.round(p.x), Math.round(p.y) + 1, 1, 1);
+  });
+  fx.globalAlpha = 1; requestAnimationFrame(loop);
+}
+function apply() {
+  document.querySelectorAll('[data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === state.season));
+  $('#calm').textContent = 'reduced motion: ' + (state.calm ? 'on' : 'off');
+  $('#w1').textContent = { spring: '14 °C · leicht bewölkt', summer: '27 °C · sonnig', autumn: '10 °C · windig', winter: '1 °C · Schnee' }[state.season];
+  reset(); accessories();
+}
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { state.season = b.dataset.s; apply(); });
+$('#calm').onclick = () => { state.calm = !state.calm; apply(); };
+apply(); requestAnimationFrame(loop);
+</script></body></html>
