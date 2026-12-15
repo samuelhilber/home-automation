@@ -2,6 +2,7 @@ import { useMemo, type CSSProperties } from 'react'
 import IconSprite from './components/IconSprite'
 import Sky from './components/Sky'
 import Seasons from './components/Seasons'
+import Guests from './components/Guests'
 import { SeasonContext } from './hooks/season'
 import { pinnedSeason, seasonOf } from './lib/season'
 import WeatherPanel from './components/WeatherPanel'
@@ -31,6 +32,7 @@ export default function App() {
       <IconSprite />
       <Sky scene={scene} />
       <Seasons />
+      <Guests scene={scene} scale={scale} dx={dx} dy={dy} />
       <div className="screen">
         <main
           className="stage"

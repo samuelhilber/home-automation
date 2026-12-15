@@ -1,0 +1,21 @@
+/* Same stage as App.css (.screen and .stage), but behind the panels and never clickable. */
+.screen.guests {
+  z-index: 0;
+  pointer-events: none;
+}
+.guest-stage {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  flex: none;
+  transform-origin: center center;
+  transform: scale(var(--s, 1)) translate(var(--dx, 0px), var(--dy, 0px));
+}
+.guest {
+  position: absolute;
+  image-rendering: pixelated;
+}
+.guest.star {
+  left: 0;
+  top: 0;
+}

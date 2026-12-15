@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Sketch: rare guests</title>
+<style>
+  :root{--accent:#7cf29b;--text:#e8f1e6;--muted:#a3b4a8;--line:rgba(160,190,168,.24);--font:ui-monospace,Consolas,'Liberation Mono',monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:#0a110c;color:var(--text);font:14px var(--font);padding:24px}
+  h1{font-size:15px;margin:0 0 4px;color:var(--accent)} p.note{margin:0 0 16px;color:var(--muted);max-width:860px;line-height:1.5}
+  .bar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+  .bar b{color:var(--muted);font-weight:500}
+  button{font:inherit;background:rgba(12,21,15,.66);color:var(--text);border:1px solid var(--line);padding:6px 10px;cursor:pointer}
+  button.on{border-color:var(--accent);color:var(--accent)}
+  /* stage: forest, then the guests, then the see-through panels on top (guests never cover text) */
+  .stage{position:relative;width:880px;height:420px;overflow:hidden;background:url(assets/bg-midnight.jpg) center bottom/cover;border:2px solid var(--line)}
+  canvas{position:absolute;image-rendering:pixelated}
+  .panel{position:absolute;background:rgba(12,21,15,.66);border:2px solid var(--line);padding:12px 14px;color:var(--muted);font-size:12px}
+  .panel .h{color:var(--accent);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+  .rules{margin-top:18px;max-width:860px;color:var(--muted);line-height:1.6;font-size:13px}
+  .rules code{color:var(--accent)}
+</style></head><body>
+<h1>Sketch: rare guests</h1>
+<p class="note">Sketch for review only, nothing is built into apps/tv. Guests walk or fly across the forest <i>behind</i> the panels, so they only show in the gaps and never cover text. Try each guest with the buttons; in real use they appear by themselves, rarely.</p>
+
+<div class="bar"><b>Show now:</b>
+  <button data-g="fox">fox</button><button data-g="owl">owl</button><button data-g="star">shooting star</button>
+  <button id="calm">reduced motion: off</button></div>
+
+<div class="stage" id="stage">
+  <canvas id="fox" width="16" height="9" style="display:none"></canvas>
+  <canvas id="owl" width="12" height="6" style="display:none"></canvas>
+  <canvas id="star" width="14" height="8" style="display:none"></canvas>
+  <div class="panel" style="left:14px;top:14px;width:410px;height:150px"><div class="h">Wetter</div>12 &deg;C &middot; bedeckt</div>
+  <div class="panel" style="left:438px;top:14px;width:428px;height:150px"><div class="h">Kalender</div>Termine</div>
+  <div class="panel" style="left:14px;top:178px;width:852px;height:120px"><div class="h">Heute</div>Zeitleiste</div>
+</div>
+
+<div class="rules">
+  <b style="color:var(--text)">Rules proposed:</b><br>
+  &bull; <b>Fox:</b> runs along the forest floor, left to right, ~12 s. Dusk and night only. About once every 3&ndash;5 hours.<br>
+  &bull; <b>Owl:</b> glides across the upper sky, ~8 s, with a wing flap. Night only. About once every 4&ndash;6 hours.<br>
+  &bull; <b>Shooting star:</b> a short streak, ~1.5 s. Night only. About once every 6&ndash;10 hours.<br>
+  &bull; Never during the first 15 minutes of the alarm morning screen, and only one guest at a time.<br>
+  &bull; Reduced motion: no moving guest; the fox or owl just sits still in the forest edge for 10 s.<br>
+  &bull; Timing is decided on the TV page itself from the clock; no data from the API, nothing new to configure.
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const state = { calm: false, busy: false };
+function stamp(c, rows, pal) { rows.forEach((r, y) => [...r].forEach((ch, x) => { if (pal[ch]) { c.fillStyle = pal[ch]; c.fillRect(x, y, 1, 1); } })); }
+
+const FOX = {
+  pal: { o: '#d9782d', w: '#f1e6d0', d: '#2a1a12' },
+  frames: [[
+    '..........o.o...', '..........ooooo.', 'woo.ooooooooowwd', 'oooooooooooowww.', '.ooooooooooo.w..', '..owwwwwwwo.....', '..o.o....o.o....', '..o.o....o.o....', '................'],
+  [
+    '..........o.o...', '..........ooooo.', 'woo.ooooooooowwd', 'oooooooooooowww.', '.ooooooooooo.w..', '..owwwwwwwo.....', '...o.o..o.o.....', '....o....o......', '................']]
+};
+const OWL = {
+  pal: { b: '#8b6b4a', w: '#d8c8a8', y: '#ffd84a' },
+  frames: [['w..........w', 'ww..b..b..ww', 'www.byyb.www', '.ww.bwwb.ww.', '....bbbb....', '.....yy.....'],
+           ['............', '....b..b....', '....byyb....', 'wwwwbwwbwwww', '.www.bb.www.', '..w..yy..w..']]
+};
+const STAR = {
+  pal: { w: '#ffffff', y: '#ffe9a8', g: '#7a8f7e' },
+  frames: [['..............', '..............', '..............', '..............', '..............', '..............', '..............', '..............']]
+};
+function draw(el, spec, i) { const c = el.getContext('2d'); c.clearRect(0, 0, el.width, el.height); stamp(c, spec.frames[i % spec.frames.length], spec.pal); }
+
+function show(kind) {
+  if (state.busy) return; state.busy = true;
+  const stage = $('#stage'), el = $('#' + kind), W = 880, H = 420; el.style.display = 'block';
+  const done = () => { el.style.display = 'none'; state.busy = false; };
+  if (kind === 'fox') {
+    const s = 6; el.style.width = 16 * s + 'px'; el.style.height = 9 * s + 'px'; el.style.top = (H - 9 * s - 14) + 'px';
+    if (state.calm) { el.style.left = '24px'; draw(el, FOX, 0); return setTimeout(done, 10000); }
+    const t0 = performance.now(), dur = 12000;
+    (function f(t) { const p = (t - t0) / dur; if (p >= 1) return done(); el.style.left = (-100 + p * (W + 200)) + 'px'; draw(el, FOX, Math.floor(t / 160)); requestAnimationFrame(f); })(t0);
+  }
+  if (kind === 'owl') {
+    const s = 6; el.style.width = 12 * s + 'px'; el.style.height = 6 * s + 'px';
+    if (state.calm) { el.style.left = '780px'; el.style.top = '300px'; draw(el, OWL, 0); return setTimeout(done, 10000); }
+    const t0 = performance.now(), dur = 8000;
+    (function f(t) { const p = (t - t0) / dur; if (p >= 1) return done(); el.style.left = (W + 60 - p * (W + 160)) + 'px'; el.style.top = (40 + Math.sin(p * 6) * 14 + p * 30) + 'px'; draw(el, OWL, Math.floor(t / 260)); requestAnimationFrame(f); })(t0);
+  }
+  if (kind === 'star') {
+    el.style.width = W + 'px'; el.style.height = H + 'px'; el.width = 220; el.height = 105; el.style.left = '0'; el.style.top = '0';
+    if (state.calm) return done();
+    const c = el.getContext('2d'), t0 = performance.now(), dur = 1500;
+    (function f(t) { const p = (t - t0) / dur; if (p >= 1) { c.clearRect(0, 0, 220, 105); return done(); }
+      c.clearRect(0, 0, 220, 105); const x = 30 + p * 150, y = 6 + p * 55;
+      for (let k = 0; k < 14; k++) { c.fillStyle = k === 0 ? '#fff' : `rgba(255,233,168,${1 - k / 14})`; c.fillRect(Math.round(x - k * 1.6), Math.round(y - k * 0.9), 2, 1); }
+      requestAnimationFrame(f); })(t0);
+  }
+}
+document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => show(b.dataset.g));
+$('#calm').onclick = () => { state.calm = !state.calm; $('#calm').textContent = 'reduced motion: ' + (state.calm ? 'on' : 'off'); };
+</script></body></html>
