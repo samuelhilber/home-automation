@@ -3,8 +3,9 @@ import IconSprite from './components/IconSprite'
 import Sky from './components/Sky'
 import Seasons from './components/Seasons'
 import Guests from './components/Guests'
+import { ChristmasBack, ChristmasFront } from './components/Christmas'
 import { SeasonContext } from './hooks/season'
-import { pinnedSeason, seasonOf } from './lib/season'
+import { isChristmas, pinnedSeason, seasonOf } from './lib/season'
 import WeatherPanel from './components/WeatherPanel'
 import CalendarPanel from './components/CalendarPanel'
 import TodayPanel from './components/TodayPanel'
@@ -23,16 +24,18 @@ export default function App() {
   const events = usePolling(statusApi.calendar, 5 * 60 * 1000)?.events.filter((e) => e.shown) ?? null
   const scene = useScene(now)
   const { scale, dx, dy } = useStage()
-  const season = pinnedSeason() ?? seasonOf(now.m)
+  const christmas = isChristmas(now.m, now.d)
+  const season = christmas ? 'winter' : (pinnedSeason() ?? seasonOf(now.m)) // Christmas sits on top of winter
   const day = scene !== 'midnight'
-  const info = useMemo(() => ({ season, day }), [season, day])
+  const info = useMemo(() => ({ season, day, christmas }), [season, day, christmas])
 
   return (
     <SeasonContext.Provider value={info}>
       <IconSprite />
       <Sky scene={scene} />
       <Seasons />
-      <Guests scene={scene} scale={scale} dx={dx} dy={dy} />
+      <ChristmasBack />
+      <Guests scene={scene} christmas={christmas} scale={scale} dx={dx} dy={dy} />
       <div className="screen">
         <main
           className="stage"
@@ -45,6 +48,7 @@ export default function App() {
           <PlayerPanel />
         </main>
       </div>
+      <ChristmasFront scale={scale} dx={dx} dy={dy} />
     </SeasonContext.Provider>
   )
 }

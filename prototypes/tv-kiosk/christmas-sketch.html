@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Sketch: Christmas design</title>
+<style>
+  :root{--accent:#7cf29b;--text:#e8f1e6;--muted:#a3b4a8;--line:rgba(160,190,168,.24);--font:ui-monospace,Consolas,'Liberation Mono',monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:#0a110c;color:var(--text);font:14px var(--font);padding:24px}
+  h1{font-size:15px;margin:0 0 4px;color:var(--accent)} p.note{margin:0 0 16px;color:var(--muted);max-width:860px;line-height:1.5}
+  .bar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}.bar b{color:var(--muted);font-weight:500}
+  button{font:inherit;background:rgba(12,21,15,.66);color:var(--text);border:1px solid var(--line);padding:6px 10px;cursor:pointer}
+  button.on{border-color:var(--accent);color:var(--accent)}
+  .stage{position:relative;width:880px;height:420px;overflow:hidden;background:url(assets/bg-midnight.jpg) center bottom/cover;border:2px solid var(--line)}
+  .stage canvas{position:absolute;image-rendering:pixelated;pointer-events:none}
+  .panel{position:absolute;background:rgba(12,21,15,.55);border:2px solid var(--line);padding:12px 14px;color:var(--muted);font-size:12px}
+  .panel .h{color:var(--accent);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+  .egg{position:absolute;right:14px;bottom:8px;width:96px;height:120px}
+  .egg img,.egg canvas{position:absolute;inset:0;width:96px;height:120px;image-rendering:pixelated}
+  .rules{margin-top:18px;max-width:860px;color:var(--muted);line-height:1.6;font-size:13px}.rules b.t{color:var(--text)}
+</style></head><body>
+<h1>Sketch: Christmas design</h1>
+<p class="note">Sketch for review only, nothing is built into apps/tv. Christmas sits on top of the winter look (snow, blue scarves) and is switched on by the date of the TV page. Use "Christmas" to compare with plain winter. Everything is pixel art on the same grid as the other eggs; text, colours and layout of the panels stay untouched.</p>
+
+<div class="bar"><b>Show:</b>
+  <button id="xmas" class="on">Christmas: on</button><button id="sleigh">sleigh now</button><button id="calm">reduced motion: off</button></div>
+
+<div class="stage">
+  <canvas id="fx" width="220" height="105" style="left:0;top:0;width:880px;height:420px"></canvas>
+  <canvas id="sky" width="220" height="14" style="left:0;top:0;width:880px;height:56px"></canvas>
+  <canvas id="tree" width="24" height="24" style="left:70px;top:318px;width:96px;height:96px"></canvas>
+  <div class="panel" style="left:14px;top:56px;width:410px;height:150px"><div class="h">Wetter</div>1 &deg;C &middot; Schnee
+    <div class="egg" id="asta"><img src="assets/egg-asta.png" alt=""><canvas width="32" height="40"></canvas></div></div>
+  <div class="panel" style="left:438px;top:56px;width:428px;height:150px"><div class="h">Kalender</div>Termine
+    <div class="egg" id="ichigo"><img src="assets/egg-ichigo.png" alt=""><canvas width="32" height="40"></canvas></div></div>
+  <div class="panel" style="left:14px;top:218px;width:852px;height:80px"><div class="h">Heute</div>Zeitleiste</div>
+  <canvas id="garland" width="220" height="105" style="left:0;top:0;width:880px;height:420px"></canvas>
+</div>
+
+<div class="rules">
+  <b class="t">Rules proposed:</b><br>
+  &bull; <b>When:</b> 1 December to 26 December, from the TV page's own date. After that the plain winter look returns (and from March the spring look).<br>
+  &bull; <b>Santa hats</b> on Asta and Ichigo, on top of the blue scarf.<br>
+  &bull; <b>Tree with presents</b> on the forest floor, lights blink slowly in four colours.<br>
+  &bull; <b>Light chain</b> along the top edge of the panels, bulbs blink in turns. It sits on the border only, never over text.<br>
+  &bull; <b>Sleigh with two reindeer</b> crosses the sky strip at the top, ~9 s, with a sparkle trail. It counts as a rare guest (one guest at a time, evenings only, about once per evening). On 24 December it comes about once an hour from 17:00 to 23:00.<br>
+  &bull; <b>Reduced motion:</b> hats, tree, chain and scarves stay, lights stay lit without blinking, no sleigh, snow stands still.<br>
+  &bull; The alarm morning screen looks the same as any other day: decoration only, no extra text, nothing that changes what is readable.
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const state = { xmas: true, calm: false };
+const R = Math.random;
+function stamp(c, rows, pal, ox, oy) { rows.forEach((r, y) => [...r].forEach((ch, x) => { if (pal[ch]) { c.fillStyle = pal[ch]; c.fillRect(ox + x, oy + y, 1, 1); } })); }
+
+/* characters: blue scarf (winter) plus Santa hat (Christmas) */
+function chars() {
+  ['#asta', '#ichigo'].forEach(id => {
+    const c = $(id + ' canvas').getContext('2d'); c.clearRect(0, 0, 32, 40);
+    const sc = { b: '#4f9ad8', w: '#dbeeff' };
+    stamp(c, ['bbbbbbbbbb', 'bwbwbwbwbw', '.bb.....'], sc, 11, 13); stamp(c, ['bb', 'bb', 'bw'], sc, 13, 16);
+    if (state.xmas) stamp(c, ['........ww..', '.....rrrrww.', '...rrrrrrr..', '..rrrrrrrr..', 'wwwwwwwwwwww'], { r: '#d1352b', w: '#f4f1ea' }, 10, 0);
+  });
+}
+
+/* tree: 24x24 grid, trunk and presents at the bottom, lights on fixed spots */
+const TREE = ['.......yy.......', '.......gg.......', '......gggg......', '.....gggggg.....', '......gggg......', '.....gggggg.....', '....gggggggg....', '.....gggggg.....', '....gggggggg....', '...gggggggggg...', '..gggggggggggg..', '....gggggggg....', '...gggggggggg...', '..gggggggggggg..', '.gggggggggggggg.', 'gggggggggggggggg', '.......tt.......', '.......tt.......'];
+const LIGHTS = [[7, 4], [8, 5], [5, 6], [10, 6], [6, 9], [9, 9], [4, 12], [11, 12], [7, 12], [3, 14], [8, 14], [12, 14], [5, 15], [10, 15], [1, 15], [14, 15]];
+const LC = ['#ff4d4d', '#ffd84a', '#5db3ff', '#ffffff'];
+function drawTree(t) {
+  const c = $('#tree').getContext('2d'); c.clearRect(0, 0, 24, 24);
+  if (!state.xmas) return;
+  stamp(c, TREE, { y: '#ffd84a', g: '#2f8f4e', t: '#6b4a2b' }, 0, 6);
+  LIGHTS.forEach(([x, y], i) => { const on = state.calm || (Math.floor(t / 700) + i) % 3 !== 0; c.fillStyle = on ? LC[i % 4] : '#1d5a34'; c.fillRect(x, y + 6, 1, 1); });
+  stamp(c, ['ryrr', 'yyyy', 'ryrr', 'rrrr'], { r: '#d1352b', y: '#ffd84a' }, 16, 20);
+  stamp(c, ['bwb', 'www', 'bbb'], { b: '#4f9ad8', w: '#f4f1ea' }, 20, 21);
+}
+
+/* snow behind the panels, plus a snow bank on the ground */
+const flakes = Array.from({ length: 44 }, () => ({ x: R() * 220, y: R() * 105, ph: R() * 6.28 }));
+const bank = Array.from({ length: 220 }, (_, x) => 2 + Math.round(1.2 * Math.sin(x / 7) + R()));
+function drawFx(t) {
+  const c = $('#fx').getContext('2d'); c.clearRect(0, 0, 220, 105);
+  c.fillStyle = '#e8f1e6'; bank.forEach((h, x) => c.fillRect(x, 105 - h, 1, h));
+  flakes.forEach(f => { if (!state.calm) { f.y += .2; f.x += Math.sin(t / 900 + f.ph) * .12; if (f.y > 103) { f.y = -2; f.x = R() * 220; } } c.fillStyle = f.ph > 3 ? '#dbeeff' : '#fff'; c.fillRect(Math.round(f.x), Math.round(f.y), 1, 1); });
+}
+
+/* light chain along the top border of the panels */
+const PANELS = [[3.5, 106, 14], [109.5, 216.5, 14]];
+function drawGarland(t) {
+  const c = $('#garland').getContext('2d'); c.clearRect(0, 0, 220, 105);
+  if (!state.xmas) return;
+  PANELS.forEach(([x0, x1, y]) => {
+    const seg = 18;
+    for (let x = x0; x < x1; x++) { const k = ((x - x0) % seg) / seg; const yy = y - 1 + Math.round(Math.sin(Math.PI * k) * 2.5); c.fillStyle = '#1d4a2d'; c.fillRect(Math.round(x), yy, 1, 1); }
+    let i = 0; for (let x = x0 + 3; x < x1 - 2; x += 6, i++) { const k = ((x - x0) % seg) / seg; const yy = y - 1 + Math.round(Math.sin(Math.PI * k) * 2.5);
+      const on = state.calm || (Math.floor(t / 600) + i) % 2 === 0; c.globalAlpha = on ? 1 : .35; c.fillStyle = LC[i % 4]; c.fillRect(Math.round(x), yy + 1, 1, 2); }
+  });
+  c.globalAlpha = 1;
+}
+
+/* sleigh with two reindeer across the sky strip */
+let sleigh = null;
+const DEER = (leg) => ['....a.a', '....aaa', 'bbbbbbn', 'bbbbbb.', leg ? 'b..b..b' : '.b.b.b.', '.......'];
+const SLEIGH = ['....rr.....', '....pp.....', '..rrrrrr...', 'rrrrrrrrrr.', 'rrrrrrrrrr.', 'yyyyyyyyyyy'];
+function sleighRows(leg) { const d = DEER(leg); return d.map((r, i) => r + (i === 3 ? 'l' : '.') + r + (i === 3 ? 'll' : '..') + SLEIGH[i]); }
+function drawSky(t) {
+  const c = $('#sky').getContext('2d'); c.clearRect(0, 0, 220, 14); if (!sleigh) return;
+  const p = (t - sleigh) / 9000; if (p >= 1) { sleigh = null; return; }
+  const x = -34 + p * 270, y = 3 + Math.round(Math.sin(p * 9) * 1.5);
+  stamp(c, sleighRows(Math.floor(t / 150) % 2), { a: '#d9b44a', b: '#8b5a33', n: '#e04a3a', r: '#d1352b', p: '#f2c9a0', y: '#e8c04a', l: '#8b5a33' }, Math.round(x), y);
+  for (let k = 1; k < 16; k++) { c.globalAlpha = 1 - k / 16; c.fillStyle = k % 2 ? '#fff' : '#ffe9a8'; c.fillRect(Math.round(x - k * 1.6), y + 2 + Math.round(Math.sin(k + t / 120) * 2), 1, 1); }
+  c.globalAlpha = 1;
+}
+
+function loop(t) { drawFx(t); drawTree(t); drawGarland(t); drawSky(t); requestAnimationFrame(loop); }
+function apply() { $('#xmas').textContent = 'Christmas: ' + (state.xmas ? 'on' : 'off'); $('#xmas').classList.toggle('on', state.xmas); $('#calm').textContent = 'reduced motion: ' + (state.calm ? 'on' : 'off'); chars(); }
+$('#xmas').onclick = () => { state.xmas = !state.xmas; apply(); };
+$('#calm').onclick = () => { state.calm = !state.calm; apply(); };
+$('#sleigh').onclick = () => { if (!state.calm && state.xmas && !sleigh) sleigh = performance.now(); };
+apply(); requestAnimationFrame(loop);
+</script></body></html>

@@ -14,3 +14,12 @@ export function pinnedSeason(): Season | null {
   const s = new URLSearchParams(window.location.search).get('season')
   return SEASONS.find((x) => x === s) ?? null
 }
+
+// Christmas look: 1 to 26 December, on top of winter. /tv/?christmas pins it on, ?christmas=off
+// pins it off (for review).
+export function isChristmas(month: number, day: number): boolean {
+  const pin = new URLSearchParams(window.location.search).get('christmas')
+  if (pin === 'off') return false
+  if (pin !== null) return true
+  return month === 12 && day <= 26
+}

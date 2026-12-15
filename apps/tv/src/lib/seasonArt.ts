@@ -31,3 +31,11 @@ export const PARTICLES: Record<Season, ParticleCfg> = {
   autumn: { n: 55, colours: ['#e0762d', '#c0392b', '#d9a441'], fall: 16, sway: 9, wide: true },
   winter: { n: 90, colours: ['#ffffff', '#dbeeff'], fall: 10, sway: 6 },
 }
+
+// Santa hat on top of the winter look (drawn last, so it sits above headphones too).
+export function drawHat(ctx: CanvasRenderingContext2D, christmas: boolean) {
+  if (!christmas) return
+  stamp(ctx, ['........ww..', '.....rrrrww.', '...rrrrrrr..', '..rrrrrrrr..', 'wwwwwwwwwwww'], { r: '#d1352b', w: '#f4f1ea' }, 10, 0)
+}
+
+export const LIGHT_COLOURS = ['#ff4d4d', '#ffd84a', '#5db3ff', '#ffffff']
