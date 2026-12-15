@@ -4,7 +4,7 @@ import { dayLabel, longDate, timezoneLabel, weekdayName } from '../format'
 import { useStatus } from '../useStatus'
 import './NextAlarmCard.css'
 
-export default function NextAlarmCard() {
+export default function NextAlarmCard({ onManage }: { onManage: () => void }) {
   const { data: next, loaded, failed } = useStatus(statusApi.nextAlarm)
 
   return (
@@ -42,7 +42,7 @@ export default function NextAlarmCard() {
           <small>Zeitzone</small>
           <b>{timezoneLabel()}</b>
         </div>
-        <button type="button" className="link">
+        <button type="button" className="link" onClick={onManage}>
           Wecker verwalten
           <Icon name="arrow-right" />
         </button>
