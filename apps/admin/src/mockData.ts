@@ -1,25 +1,6 @@
-// Placeholder values for what the backend cannot deliver yet (calendar connection rows). Next alarm, backup alarm, TV, last backup, the watchdog and the Home
-// Assistant connections come from apps/api (see api.ts, statusApi).
+// Placeholder values for what the backend cannot deliver yet (zones and sources for the alarm editor). Everything else comes from apps/api (see api.ts, statusApi).
 
 // Wecker page. Weekdays are 0 = Mo ... 6 = So.
-// Einstellungen page: status only, never addresses, keys or passwords.
-export type ConnectionState = 'ok' | 'down' | 'none'
-export type Connection = {
-  id: string
-  name: string
-  state: ConnectionState
-  detail?: string
-  value?: string // shown instead of a button for system parts
-  action?: string // button label
-}
-
-// Rows without a Home Assistant source yet (calendars). The rest comes from the api.
-export const connections: Connection[] = [
-  { id: 'icloud', name: 'iCloud', state: 'ok', action: 'Trennen' },
-  { id: 'work', name: 'Outlook Arbeit', state: 'ok', action: 'Trennen' },
-  { id: 'school', name: 'Outlook Schule', state: 'none', detail: 'Nicht angemeldet', action: 'Verbinden' },
-]
-
 export const DAY_LABELS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
 export type Alarm = {

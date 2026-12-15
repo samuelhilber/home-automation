@@ -1,20 +1,38 @@
 import { useState } from 'react'
 import Icon from './Icon'
-import { connections as mockConnections, type Connection } from '../mockData'
-import { describeError, settingsApi, statusApi, type Settings, type WatchdogStatus } from '../api'
+import { calendarApi, describeError, settingsApi, statusApi, type CalendarInfo, type Settings, type WatchdogStatus } from '../api'
 import { useStatus } from '../useStatus'
 import './EinstellungenPage.css'
 
-// The lines Home Assistant knows about; their state comes from the api. The buttons stay off until
-// the backend can connect and disconnect accounts.
+// Status only, never addresses, keys or passwords.
+type Connection = {
+  id: string
+  name: string
+  state: 'ok' | 'down' | 'none'
+  detail?: string
+  value?: string // shown on the right
+}
+
+// The lines Home Assistant knows about; their state comes from the api.
 const LIVE: Record<string, Pick<Connection, 'name' | 'detail' | 'value'> & { down?: string }> = {
   spotify: { name: 'Spotify', detail: 'Quelle für die Wecker' },
   sonos: { name: 'Sonos', value: 'verbunden' },
   tv: { name: 'Sony-TV (Bravia)', down: 'Nicht erreichbar' },
   ha: { name: 'Home Assistant', value: 'läuft' },
 }
-// Display order, mixing live and placeholder lines.
-const ORDER = ['icloud', 'work', 'school', 'spotify', 'sonos', 'tv', 'ha', 'watchdog']
+// Display order after the calendars.
+const ORDER = ['spotify', 'sonos', 'tv', 'ha', 'watchdog']
+
+// The calendars the api actually loads (ADR-028). A calendar whose last download failed counts as down.
+function calendarLines(calendars: CalendarInfo[] | undefined): Connection[] {
+  return (calendars ?? []).map((c) => ({
+    id: `cal-${c.id}`,
+    name: c.source,
+    state: c.ok ? 'ok' : 'down',
+    detail: c.ok ? c.name : `${c.name} · Download klappt nicht`,
+    value: c.on ? undefined : 'ausgeblendet',
+  }))
+}
 
 // The watchdog line comes from Healthchecks.io (ADR-032). Only a check that answers and is up counts as fine.
 function watchdogLine(w: WatchdogStatus | undefined): Connection {
@@ -29,8 +47,9 @@ function watchdogLine(w: WatchdogStatus | undefined): Connection {
 function mergeConnections(
   live: { id: string; state: Connection['state'] }[] | undefined,
   watchdog: WatchdogStatus | undefined,
+  calendars: CalendarInfo[] | undefined,
 ): Connection[] {
-  const byId = new Map<string, Connection>(mockConnections.map((c) => [c.id, c]))
+  const byId = new Map<string, Connection>()
   byId.set('watchdog', watchdogLine(watchdog))
   // Until the api answers (or if it cannot), the live lines show as unknown rather than vanish.
   for (const id of Object.keys(LIVE)) byId.set(id, { id, name: LIVE[id].name, state: 'none', detail: 'Status unbekannt' })
@@ -45,13 +64,14 @@ function mergeConnections(
       value: l.state === 'ok' ? meta.value : undefined,
     })
   }
-  return ORDER.flatMap((id) => byId.get(id) ?? [])
+  return [...calendarLines(calendars), ...ORDER.flatMap((id) => byId.get(id) ?? [])]
 }
 
 export default function EinstellungenPage() {
   const { data: live } = useStatus(statusApi.connections)
   const { data: watchdog } = useStatus(statusApi.watchdog)
-  const connections = mergeConnections(live, watchdog)
+  const { data: calendar } = useStatus(() => calendarApi.status(1))
+  const connections = mergeConnections(live, watchdog, calendar?.calendars)
   const { data: liveSettings } = useStatus(settingsApi.get)
   // The answer to our own change, shown until the next refresh brings the same values.
   const [saved, setSaved] = useState<{ base: Settings | undefined; value: Settings } | undefined>()
@@ -96,16 +116,6 @@ export default function EinstellungenPage() {
                 {c.detail && <small>{c.detail}</small>}
               </span>
               {c.value && <span className="val">{c.value}</span>}
-              {c.action && (
-                <button
-                  type="button"
-                  className={`btn small${c.state === 'none' ? '' : ' ghost'}`}
-                  disabled
-                  title="Gibt es erst mit dem Backend"
-                >
-                  {c.action}
-                </button>
-              )}
             </div>
           ))}
         </section>
