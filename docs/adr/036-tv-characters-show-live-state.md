@@ -1,6 +1,6 @@
 # ADR-036: The pixel characters on the TV show live state, and only as decoration
 
-- Status: Proposed (Samuel reviewed the sketches on 15 Dec 2026; to be accepted with the pull request)
+- Status: Accepted (Samuel, 15 Dec 2026)
 - Date: 2026-12-15
 
 ## Context
