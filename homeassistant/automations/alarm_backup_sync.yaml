@@ -1,10 +1,19 @@
 - id: alarm_backup_sync_2100
   alias: Alarm backup sync 21:00
-  description: Every evening sets the Sonos backup alarm 10 minutes after the next alarm and switches it on; switches it off when tomorrow is no working day (ADR-020).
+  description: Every evening sets the Sonos backup alarm 10 minutes after tomorrow's earliest alarm and switches it on; switches it off when tomorrow has no alarm or is no working day (ADR-020, ADR-035). Also run by apps/api after an alarm change from noon on.
   mode: single
   triggers:
     - trigger: time
       at: "21:00:00"
+  variables:
+    # {"mon":"07:30",...,"sun":""} written by apps/api (ADR-035); "" means no alarm that day.
+    # Not valid JSON (helper empty or unavailable) gives an empty dict.
+    schedule: >-
+      {%- set raw = states('input_text.alarm_schedule') -%}
+      {{- raw | from_json(default={}) if raw.startswith('{') else {} -}}
+    tomorrow_key: "{{ ['mon','tue','wed','thu','fri','sat','sun'][(now() + timedelta(days=1)).weekday()] }}"
+    # "" = no alarm tomorrow; "unknown" = no usable schedule, so the backup is kept on (fail-safe).
+    tomorrow_time: "{{ schedule[tomorrow_key] if schedule and tomorrow_key in schedule else 'unknown' }}"
   actions:
     # If the check fails the backup is treated as needed: fail-safe means it
     # rings when in doubt, never stays silent.
@@ -17,16 +26,31 @@
       continue_on_error: true
     # With "Ring on public holidays" (ADR-029) tomorrow counts if it is Mon-Fri,
     # holiday or not; the alarm and its backup must agree.
-    - if: >-
-        {{ (tomorrow | default({})).get('binary_sensor.workday_sensor_ch_sg', {}).get('workday', true)
-           or (is_state('input_boolean.ring_on_holidays', 'on') and (now() + timedelta(days=1)).weekday() < 5) }}
-      then:
-        # Must match the time of the app-made 06:30 alarm (Mon-Fri).
-        - action: script.alarm_backup
-          data:
-            enabled: true
-            alarm_time: "06:30:00"
-      else:
+    - choose:
+        - conditions:
+            - condition: template
+              value_template: >-
+                {{ (tomorrow | default({})).get('binary_sensor.workday_sensor_ch_sg', {}).get('workday', true)
+                   or (is_state('input_boolean.ring_on_holidays', 'on') and (now() + timedelta(days=1)).weekday() < 5) }}
+            - condition: template
+              value_template: "{{ tomorrow_time != '' }}"
+          sequence:
+            - choose:
+                # Known time: the backup follows the earliest alarm of tomorrow.
+                - conditions:
+                    - condition: template
+                      value_template: "{{ tomorrow_time != 'unknown' }}"
+                  sequence:
+                    - action: script.alarm_backup
+                      data:
+                        enabled: true
+                        alarm_time: "{{ tomorrow_time }}:00"
+              # Schedule unknown: keep the time, make sure it is on.
+              default:
+                - action: script.alarm_backup
+                  data:
+                    enabled: true
+      default:
         - action: script.alarm_backup
           data:
             enabled: false

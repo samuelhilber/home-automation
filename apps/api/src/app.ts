@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import Fastify, { type FastifyReply } from 'fastify'
 import { parseAlarmInput, type Alarm } from './alarm.ts'
 import { CalendarImporter, httpFetcher } from './calendar.ts'
+import { refreshBackup } from './schedule.ts'
 import { configIdFor, listAlarms, toAutomation } from './automation.ts'
 import { HaUnreachableError, type HaClient } from './ha.ts'
 import { SOURCES, ZONES } from './mapping.ts'
@@ -26,6 +27,17 @@ export function buildApp(ha: HaClient, now: () => Date = () => new Date(), probe
     console.error(err)
     return reply.code(500).send({ error: 'internal_error' })
   })
+
+  // Tells the backup sync about the alarms as they are now. `changed` is the alarm just saved, `removed` the
+  // id just deleted: Home Assistant may not have reloaded its automations yet, so apply them by hand.
+  async function backupFollows(changed?: Alarm, removed?: string) {
+    try {
+      const alarms = (await listAlarms(ha)).filter((a) => a.id !== (changed?.id ?? removed))
+      await refreshBackup(ha, changed ? [...alarms, changed] : alarms, now())
+    } catch (err) {
+      console.error(`backup schedule: ${(err as Error).message}`)
+    }
+  }
 
   async function findAlarm(id: string): Promise<Alarm | undefined> {
     return (await listAlarms(ha)).find((a) => a.id === id)
@@ -55,6 +67,7 @@ export function buildApp(ha: HaClient, now: () => Date = () => new Date(), probe
     if (!parsed.ok) return reply.code(400).send({ error: parsed.error })
     const alarm: Alarm = { id: randomBytes(6).toString('hex'), ...parsed.value }
     await store(alarm, true)
+    await backupFollows(alarm)
     return reply.code(201).send(alarm)
   })
 
@@ -64,6 +77,7 @@ export function buildApp(ha: HaClient, now: () => Date = () => new Date(), probe
     if (!(await findAlarm(req.params.id))) return reply.code(404).send({ error: 'not_found' })
     const alarm: Alarm = { id: req.params.id, ...parsed.value }
     await store(alarm, false)
+    await backupFollows(alarm)
     return alarm
   })
 
@@ -72,12 +86,14 @@ export function buildApp(ha: HaClient, now: () => Date = () => new Date(), probe
     const alarm = await findAlarm(req.params.id)
     if (!alarm) return reply.code(404).send({ error: 'not_found' })
     await ha.setAutomationEnabled(configIdFor(alarm.id), req.body.on)
+    await backupFollows({ ...alarm, on: req.body.on })
     return { ...alarm, on: req.body.on }
   })
 
   app.delete<{ Params: { id: string } }>('/api/alarms/:id', async (req, reply) => {
     if (!(await findAlarm(req.params.id))) return reply.code(404).send({ error: 'not_found' })
     await ha.deleteAutomation(configIdFor(req.params.id))
+    await backupFollows(undefined, req.params.id)
     return reply.code(204).send()
   })
 
