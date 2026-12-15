@@ -14,7 +14,7 @@ const LIVE: Record<string, Pick<Connection, 'name' | 'detail' | 'value'> & { dow
   ha: { name: 'Home Assistant', value: 'läuft' },
 }
 // Display order, mixing live and placeholder lines.
-const ORDER = ['icloud', 'work', 'school', 'spotify', 'sonos', 'tv', 'ha', 'tailscale', 'watchdog']
+const ORDER = ['icloud', 'work', 'school', 'spotify', 'sonos', 'tv', 'ha', 'watchdog']
 
 // The watchdog line comes from Healthchecks.io (ADR-032). Only a check that answers and is up counts as fine.
 function watchdogLine(w: WatchdogStatus | undefined): Connection {

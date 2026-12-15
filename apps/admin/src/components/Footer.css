@@ -18,6 +18,12 @@
   height: 6px;
   background: var(--accent);
 }
+.footer .live i.down {
+  background: #ff8a8a;
+}
+.footer .live i.none {
+  background: var(--faint);
+}
 
 @media (max-width: 860px) {
   .footer {

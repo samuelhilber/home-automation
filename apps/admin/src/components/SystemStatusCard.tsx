@@ -1,7 +1,7 @@
 import Icon from './Icon'
 import { statusApi } from '../api'
 import { uptimeLabel } from '../format'
-import { useStatus } from '../useStatus'
+import { REFRESH_SECONDS, useStatus } from '../useStatus'
 import { watchdogView } from '../watchdogView'
 import './SystemStatusCard.css'
 
@@ -19,7 +19,7 @@ export default function SystemStatusCard() {
           <Icon name="activity" />
           Systemstatus
         </span>
-        <span className="stamp">Aktualisiert alle 30 Sek.</span>
+        <span className="stamp">Aktualisiert alle {REFRESH_SECONDS} Sek.</span>
       </div>
       <div className="pair">
         <div className="tile">

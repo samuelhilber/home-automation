@@ -139,6 +139,14 @@
   background: var(--accent);
   animation: blink 2.6s ease-in-out infinite;
 }
+.online.down {
+  background: #ff8a8a;
+  animation: none;
+}
+.online.none {
+  background: var(--faint);
+  animation: none;
+}
 @keyframes blink {
   50% {
     opacity: 0.35;

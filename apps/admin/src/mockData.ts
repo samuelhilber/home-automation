@@ -13,12 +13,11 @@ export type Connection = {
   action?: string // button label
 }
 
-// Rows without a Home Assistant source yet (calendars, Tailscale, watchdog). The rest comes from the api.
+// Rows without a Home Assistant source yet (calendars). The rest comes from the api.
 export const connections: Connection[] = [
   { id: 'icloud', name: 'iCloud', state: 'ok', action: 'Trennen' },
   { id: 'work', name: 'Outlook Arbeit', state: 'ok', action: 'Trennen' },
   { id: 'school', name: 'Outlook Schule', state: 'none', detail: 'Nicht angemeldet', action: 'Verbinden' },
-  { id: 'tailscale', name: 'Tailscale', state: 'ok', detail: 'Zugriff von unterwegs', value: 'aktiv' },
 ]
 
 export const DAY_LABELS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']

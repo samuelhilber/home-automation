@@ -1,13 +1,14 @@
+import { LINK_TEXT, linkDot, type LinkState } from '../connection'
 import './Footer.css'
 
-export default function Footer() {
+export default function Footer({ link }: { link: LinkState }) {
   return (
     <footer className="footer">
       <span className="live">
-        <i />
-        Lokal verbunden · morgenpi.local
+        <i className={linkDot(link)} />
+        {LINK_TEXT[link]}
       </span>
-      <span>Morgenbildschirm v1.8.2 · Mit Ruhe in den Tag_</span>
+      <span>Morgenbildschirm · Mit Ruhe in den Tag_</span>
     </footer>
   )
 }
