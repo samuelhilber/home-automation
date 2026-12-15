@@ -1,7 +1,7 @@
 import type { CalendarEvent } from '../lib/api'
-import { asset } from '../lib/asset'
 import { layoutDay, nowPct, timeLabel } from '../lib/dayLayout'
 import { DAYS_TC, dm, pad, utcDate, type ZurichNow } from '../lib/time'
+import IchigoWatchdog from './IchigoWatchdog'
 import './TodayPanel.css'
 
 // "Heute" as a time axis: events are blocks from start to end, two side by side at most, the
@@ -64,7 +64,7 @@ export default function TodayPanel({ now, events }: { now: ZurichNow; events: Ca
         ))}
         {line !== null && <div className="now-line" style={{ top: `${line}%` }} />}
       </div>
-      <img className="egg" src={asset('egg-ichigo.png')} alt="" />
+      <IchigoWatchdog />
     </section>
   )
 }

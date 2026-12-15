@@ -1,0 +1,24 @@
+# ADR-036: The pixel characters on the TV show live state, and only as decoration
+
+- Status: Proposed (Samuel reviewed the sketches on 15 Dec 2026; to be accepted with the pull request)
+- Date: 2026-12-15
+
+## Context
+
+The TV page has two pixel characters, Asta and Ichigo (`egg-asta.png`, `egg-ichigo.png`, 32x40 grid). Samuel signed off four sketches that give them small jobs: Spotify and watchdog (`prototypes/tv-kiosk/eggs-sketch.html`), rare guests, seasons and Christmas. The first one reads live data, so it needs a rule: a character must never hide or soften a real status (ADR-032).
+
+## Decision
+
+- **Asta in the Musik panel** wears headphones and nods while the player route says `playing`; headphones off on pause. Asta also stays in the Weather panel.
+- **Ichigo in the Heute panel** shows the watchdog from `GET /api/status/watchdog` (ADR-032), polled every 30 s like the admin app: a heart for a few seconds after the last ping changed (`up`), "!" with a sweat drop and shaking (`grace`), a sign "NO PING since HH:MM" (Zurich time) and a sparking cable (`down`), a grey "?" for everything else: not configured, service not reached, `new`, `paused`. `unknown` is never drawn as OK.
+- **Plain Ichigo until the first answer.** If the page never gets an answer, Ichigo stays plain and the last good reading stays (the screen hangs on a wall, usePolling).
+- **Drawing:** overlays are canvas pixels on the same 32x40 grid as the pictures, drawn by the page; no new image files, no new API route.
+- **Reduced motion:** no nodding, shaking or blinking; the overlay is still drawn (one still note, still "!"), so a state is never lost to the setting.
+- **Decoration only:** a character never carries information that is not also in the admin app. The watchdog stays the real alarm (ADR-021).
+- **Planned for the following pull requests** (same rule, one topic each): rare guests (one at a time, none in the first 15 minutes of the alarm morning screen, timing from the page's own clock), seasons (from the page's own date), Christmas (1 to 26 Dec).
+
+## Consequences
+
+- The TV page now asks two more routes on a timer (`player` was already polled).
+- A broken watchdog reading is visible on the wall (grey "?"), which was not the case before.
+- Sprites are small strings in the code; a new look needs code, not a picture, but a picture-based sprite sheet can replace them later.

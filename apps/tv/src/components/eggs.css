@@ -1,0 +1,60 @@
+/* Characters with a live overlay (AstaMusic, IchigoWatchdog). The wrapper keeps the 32x40 box of
+   a plain .egg (index.css); picture and overlay share one pixel grid. */
+.egg.pixel > .body {
+  position: absolute;
+  inset: 0;
+}
+.egg.pixel img,
+.egg.pixel .overlay {
+  position: absolute;
+  inset: 0;
+  width: 32px;
+  height: 40px;
+  image-rendering: pixelated;
+}
+.egg .bob {
+  animation: egg-bob 0.7s steps(1) infinite;
+}
+@keyframes egg-bob {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1px);
+  }
+}
+.egg .shake {
+  animation: egg-shake 0.24s steps(1) infinite;
+}
+@keyframes egg-shake {
+  0% {
+    transform: translateX(0);
+  }
+  33% {
+    transform: translateX(-1px);
+  }
+  66% {
+    transform: translateX(1px);
+  }
+}
+.egg .sign {
+  position: absolute;
+  right: 36px;
+  bottom: 9px;
+  width: 64px;
+  padding: 3px 2px;
+  background: #3a2a1c;
+  border: 2px solid #7a5a38;
+  color: #ffd9b0;
+  font-size: 9px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.2;
+  transform: rotate(-4deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .egg .bob,
+  .egg .shake {
+    animation: none;
+  }
+}

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Sketch: Spotify and watchdog eggs</title>
+<style>
+  :root{--accent:#7cf29b;--text:#e8f1e6;--muted:#a3b4a8;--line:rgba(160,190,168,.24);--font:ui-monospace,Consolas,'Liberation Mono',monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:#0a110c url(assets/bg-midnight.jpg) center/cover;color:var(--text);font:14px var(--font);min-height:100vh;padding:28px}
+  h1{font-size:15px;margin:0 0 4px;color:var(--accent)} p.note{margin:0 0 18px;color:var(--muted);max-width:900px}
+  .bar{display:flex;gap:28px;margin-bottom:22px;flex-wrap:wrap}
+  .grp{display:flex;gap:6px;align-items:center} .grp b{color:var(--muted);font-weight:500;margin-right:6px}
+  button{font:inherit;background:rgba(12,21,15,.66);color:var(--text);border:1px solid var(--line);padding:6px 10px;cursor:pointer}
+  button.on{border-color:var(--accent);color:var(--accent)}
+  .stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,440px));gap:20px}
+  .panel{position:relative;height:330px;background:rgba(12,21,15,.66);border:2px solid var(--line);padding:18px 22px}
+  .panel.live{border-color:rgba(124,242,155,.55)}
+  .head{color:var(--accent);letter-spacing:.08em;font-weight:700;font-size:13px;text-transform:uppercase}
+  .head:before{content:"";display:inline-block;width:10px;height:10px;background:var(--accent);margin-right:8px}
+  .song{font-size:22px;font-weight:700;margin-top:26px}.artist{color:var(--muted);margin-top:4px}
+  .art{float:left;width:84px;height:84px;margin:0 16px 0 0;border:2px solid var(--accent);display:grid;place-items:center}
+  .art i{width:44px;height:44px;border-radius:50%;background:#56c96d;box-shadow:inset 0 0 0 14px #56c96d,inset 0 0 0 18px #0a110c}
+  .np{display:flex;margin-top:20px}.np .t{padding-top:6px}
+  .row{display:flex;justify-content:space-between;color:var(--muted);margin-top:8px}
+  .row .state{font-weight:700}
+  .ok{color:var(--accent)}.warn{color:#f2c94c}.bad{color:#ff7a6b}.unk{color:#a3b4a8}
+  /* the character: a 32x40 pixel grid shown at 3x; sprite and overlay share one grid */
+  .egg{position:absolute;right:18px;bottom:12px;width:96px;height:120px}
+  .egg img,.egg canvas{position:absolute;inset:0;width:96px;height:120px;image-rendering:pixelated}
+  .egg .body{animation:none}
+  .bob .body{animation:bob .5s steps(1) infinite}
+  @keyframes bob{0%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  .shake .body{animation:shake .24s steps(1) infinite}
+  @keyframes shake{0%{transform:translateX(0)}33%{transform:translateX(-3px)}66%{transform:translateX(3px)}}
+  .sign{position:absolute;left:-96px;bottom:26px;width:92px;padding:5px 4px;background:#3a2a1c;border:3px solid #7a5a38;color:#ffd9b0;font-size:11px;font-weight:700;text-align:center;line-height:1.2;transform:rotate(-4deg)}
+  .sign:after{content:"";position:absolute;right:-12px;top:50%;width:12px;height:4px;background:#7a5a38}
+  .tag{position:absolute;right:22px;top:18px;color:var(--muted);font-size:11px}
+  .cap{margin-top:14px;color:var(--muted);font-size:12px;max-width:430px;line-height:1.5}
+  .noanim *{animation:none!important}
+</style></head><body>
+<h1>Sketch: Spotify and watchdog eggs</h1>
+<p class="note">Sketch for review only, nothing is built into apps/tv. The two eggs already on the TV (Asta, Ichigo) are reused as they are; everything extra is drawn on the same 32x40 pixel grid. Use the buttons to try each state.</p>
+
+<div class="bar">
+  <div class="grp"><b>Spotify</b><button data-sp="play" class="on">plays</button><button data-sp="pause">paused</button></div>
+  <div class="grp"><b>Watchdog</b><button data-wd="up" class="on">up</button><button data-wd="grace">late</button><button data-wd="down">down</button><button data-wd="unknown">unknown</button></div>
+  <div class="grp"><button id="motion">reduced motion: off</button></div>
+</div>
+
+<div class="stage">
+  <section class="panel live">
+    <div class="head">Musik <span id="pill" style="background:#56c96d;color:#06150c;padding:2px 6px;font-size:11px;margin-left:6px">L&auml;uft</span></div>
+    <div class="np"><div class="art"><i></i></div><div class="t"><div class="song" style="margin-top:0">Blinding Lights</div><div class="artist">The Weeknd</div></div></div>
+    <div class="cap" style="position:absolute;left:22px;bottom:14px;width:290px">Asta gets a spot in the music panel. Headphones on and nodding while Spotify plays, notes drift up; on pause the headphones come off.</div>
+    <div class="egg" id="asta"><div class="body"><img src="assets/egg-asta.png" alt=""><canvas width="32" height="40"></canvas></div></div>
+  </section>
+
+  <section class="panel">
+    <div class="head">Heute</div>
+    <div class="row" style="margin-top:22px"><span>Watchdog</span><span class="state" id="wdtext"></span></div>
+    <div class="cap" id="wdcap" style="position:absolute;left:22px;bottom:14px;width:170px"></div>
+    <div class="egg" id="ichigo"><div class="body"><img src="assets/egg-ichigo.png" alt=""><canvas width="32" height="40"></canvas></div><div class="sign" hidden>NO PING<br>since 21:40</div></div>
+  </section>
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const state = { sp: 'play', wd: 'up', calm: false };
+
+// tiny pixel art: rows of characters, palette per character, '.' is empty
+function stamp(ctx, rows, pal, ox, oy) {
+  rows.forEach((row, y) => [...row].forEach((c, x) => { if (pal[c]) { ctx.fillStyle = pal[c]; ctx.fillRect(ox + x, oy + y, 1, 1); } }));
+}
+const HEADPHONES = { band: '#d9dfd9', cup: '#56c96d', dark: '#06150c' };
+const NOTE = ['..##', '..#.#', '..#', '..#', '##', '##'];
+const NOTE2 = ['#####', '#...#', '#...#', '##.##', '##.##'];
+
+function drawAsta() {
+  const c = $('#asta canvas').getContext('2d'); c.clearRect(0, 0, 32, 40);
+  const t = Math.floor(performance.now() / 700);
+  if (state.sp === 'play') {
+    // headband over the head, cups over the ears
+    stamp(c, ['..########..'], { '#': HEADPHONES.band }, 10, 0);
+    stamp(c, ['#', '#', '#'], { '#': HEADPHONES.band }, 9, 1);
+    stamp(c, ['#', '#', '#'], { '#': HEADPHONES.band }, 22, 1);
+    stamp(c, ['##', '##', '##', '##'], { '#': HEADPHONES.cup }, 7, 4);
+    stamp(c, ['##', '##', '##', '##'], { '#': HEADPHONES.cup }, 23, 4);
+    // notes rising on both sides
+    const spots = [[2, 6, NOTE], [27, 2, NOTE2]];
+    spots.forEach(([x, y, n], i) => {
+      const k = (t + i * 2) % 4; if (k === 3) return;
+      stamp(c, n, { '#': '#7cf29b' }, x, y - k * 2);
+    });
+  }
+}
+function drawIchigo() {
+  const c = $('#ichigo canvas').getContext('2d'); c.clearRect(0, 0, 32, 40);
+  const t = Math.floor(performance.now() / 600);
+  if (state.wd === 'up' && t % 6 === 0) stamp(c, ['.#.#.', '#####', '#####', '.###.', '..#..'], { '#': '#7cf29b' }, 13, 0); // heartbeat for a received ping
+  if (state.wd === 'grace') stamp(c, ['...#...', '..###..', '..###..', '...#...', '.......', '...#...'], { '#': '#f2c94c' }, 25, 1); // "!" and a sweat drop
+  if (state.wd === 'grace' && t % 2) stamp(c, ['.#', '##', '##'], { '#': '#8fd3ff' }, 24, 7);
+  if (state.wd === 'unknown') stamp(c, ['.###.', '#...#', '...#.', '..#..', '.....', '..#..'], { '#': '#a3b4a8' }, 24, 1); // "?"
+  if (state.wd === 'down') { // unplugged cable on the floor with a spark
+    stamp(c, ['########....', '..........##', '...........#'], { '#': '#8a948c' }, 0, 36);
+    if (t % 2) stamp(c, ['#.#', '.#.', '#.#'], { '#': '#ffd84a' }, 12, 34);
+  }
+}
+function apply() {
+  document.querySelectorAll('[data-sp]').forEach(b => b.classList.toggle('on', b.dataset.sp === state.sp));
+  document.querySelectorAll('[data-wd]').forEach(b => b.classList.toggle('on', b.dataset.wd === state.wd));
+  $('#asta').className = 'egg' + (state.sp === 'play' && !state.calm ? ' bob' : '');
+  $('#pill').hidden = state.sp !== 'play';
+  const ic = $('#ichigo'); ic.className = 'egg' + (state.wd === 'grace' && !state.calm ? ' shake' : '');
+  $('.sign', ic).hidden = state.wd !== 'down';
+  const txt = { up: ['ok', 'OK, last ping 2 min ago'], grace: ['warn', 'ping is late'], down: ['bad', 'no ping, phone was notified'], unknown: ['unk', 'unknown (service not reached)'] }[state.wd];
+  $('#wdtext').className = 'state ' + txt[0]; $('#wdtext').textContent = txt[1];
+  $('#wdcap').textContent = {
+    up: 'Normal Ichigo. A tiny heart pops up above his head after each ping from Home Assistant.',
+    grace: 'Ping is late (grace time): Ichigo sweats, shows a "!" and shakes.',
+    down: 'Check is down: Ichigo holds up a sign and the cable on the floor sparks.',
+    unknown: 'The reading failed: a grey "?". Per ADR-032 this is never shown as OK.'
+  }[state.wd];
+  $('#motion').textContent = 'reduced motion: ' + (state.calm ? 'on' : 'off'); document.body.classList.toggle('noanim', state.calm);
+}
+document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { state.sp = b.dataset.sp; apply(); });
+document.querySelectorAll('[data-wd]').forEach(b => b.onclick = () => { state.wd = b.dataset.wd; apply(); });
+$('#motion').onclick = () => { state.calm = !state.calm; apply(); };
+apply();
+setInterval(() => { drawAsta(); drawIchigo(); }, 350);
+</script></body></html>
