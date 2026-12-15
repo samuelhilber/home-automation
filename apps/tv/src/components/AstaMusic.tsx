@@ -1,5 +1,7 @@
 import { useCallback } from 'react'
 import { asset } from '../lib/asset'
+import { useSeason } from '../hooks/season'
+import { drawAccessory } from '../lib/seasonArt'
 import { reducedMotion, stamp } from '../lib/pixel'
 import PixelOverlay from './PixelOverlay'
 import './eggs.css'
@@ -14,8 +16,10 @@ const NOTE_COLOUR = { '#': '#7cf29b' }
 // the headphones come off on pause (sketch: prototypes/tv-kiosk/eggs-sketch.html).
 export default function AstaMusic({ playing }: { playing: boolean }) {
   const calm = reducedMotion()
+  const { season, day } = useSeason()
   const draw = useCallback(
     (ctx: CanvasRenderingContext2D, tick: number) => {
+      drawAccessory(ctx, 'asta', season, day)
       if (!playing) return
       stamp(ctx, ['..########..'], BAND, 10, 0)
       stamp(ctx, ['#', '#', '#'], BAND, 9, 1)
@@ -33,7 +37,7 @@ export default function AstaMusic({ playing }: { playing: boolean }) {
         stamp(ctx, note, NOTE_COLOUR, x, y - k * 2)
       })
     },
-    [playing, calm],
+    [playing, calm, season, day],
   )
   return (
     <div className="egg pixel">

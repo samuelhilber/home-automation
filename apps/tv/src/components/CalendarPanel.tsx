@@ -1,5 +1,5 @@
 import type { CalendarEvent } from '../lib/api'
-import { asset } from '../lib/asset'
+import SeasonEgg from './SeasonEgg'
 import { DAYS, addDays, dm, pad, utcDate, type ZurichNow } from '../lib/time'
 import './CalendarPanel.css'
 
@@ -50,7 +50,7 @@ export default function CalendarPanel({ now, events }: { now: ZurichNow; events:
           Termine pro Tag
         </span>
       </div>
-      <img className="egg" src={asset('egg-ichigo.png')} alt="" />
+      <SeasonEgg who="ichigo" />
     </section>
   )
 }
