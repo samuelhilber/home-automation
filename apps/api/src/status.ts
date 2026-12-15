@@ -1,6 +1,6 @@
 import type { Alarm } from './alarm.ts'
 import type { HaClient, HaLogbookEntry, HaState } from './ha.ts'
-import { BACKUP_ALARM, ENTITIES, PLACE, WEEKDAY_ALARM } from './mapping.ts'
+import { BACKUP_ALARM, ENTITIES, PLACE } from './mapping.ts'
 import { addDays, weekdayOf, zurichClock } from './time.ts'
 
 // Everything here only reads. Each function turns Home Assistant states into the
@@ -20,16 +20,14 @@ export type NextAlarm = {
   date: string // YYYY-MM-DD, Zurich
   weekday: number // 0 = Mo
   inDays: number
-  kind: 'weekday' | 'app'
+  kind: 'app'
   alarmId?: string
 }
 
-// The earliest alarm that will really ring: app alarms that are on plus the
-// 06:30 weekday alarm if its automation is on, minus public holidays (Mon-Fri
-// only, as in the automations themselves, ADR-012).
+// The earliest alarm that will really ring: app alarms that are on, minus
+// public holidays (Mon-Fri only, as in the automations themselves, ADR-012).
 export async function nextAlarm(ha: HaClient, alarms: Alarm[], states: HaState[], at: Date): Promise<NextAlarm | null> {
   const now = zurichClock(at)
-  const weekdayOn = find(states, WEEKDAY_ALARM.entity)?.state === 'on'
   const ringOnHolidays = find(states, ENTITIES.ringOnHolidays)?.state === 'on' // ADR-029
   const workdays = new Map<string, boolean>()
   const isWorkday = async (date: string) => {
@@ -44,7 +42,6 @@ export async function nextAlarm(ha: HaClient, alarms: Alarm[], states: HaState[]
     for (const a of alarms) {
       if (a.on && a.days.includes(weekday)) candidates.push({ time: a.time, kind: 'app', alarmId: a.id })
     }
-    if (weekdayOn && WEEKDAY_ALARM.days.includes(weekday)) candidates.push({ time: WEEKDAY_ALARM.time, kind: 'weekday' })
 
     const upcoming = candidates.filter((c) => inDays > 0 || c.time > now.time).sort((x, y) => x.time.localeCompare(y.time))
     if (upcoming.length === 0) continue

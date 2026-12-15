@@ -137,7 +137,7 @@ export function buildApp(ha: HaClient, now: () => Date = () => new Date(), probe
   // `blockedUntil` is set inside the night window; an update confirmed then is queued (ADR-033).
   app.get('/api/status/updates', async () => {
     const [states, alarms] = await Promise.all([ha.getStates(), listAlarms(ha)])
-    const blockedUntil = installBlockedUntil(alarms, states, now())
+    const blockedUntil = installBlockedUntil(alarms, now())
     return {
       updates: pendingUpdates(states),
       blockedUntil,
